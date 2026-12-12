@@ -103,7 +103,8 @@ main{position:relative;flex:1;overflow:hidden}
 .alertbar button.t{flex:1;text-align:start;color:#fff;font-size:14px;line-height:1.3}
 .alertbar button.t b{display:block;font-size:15px}
 .alertbar .x{width:40px;height:40px;color:#fff;font-size:22px;flex:none}
-.me{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.gps{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 0 rgba(26,115,232,.5),0 1px 4px rgba(0,0,0,.35);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 16px rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.35)}}
 @keyframes pulse{70%{box-shadow:0 0 0 14px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
 .fab{position:absolute;right:14px;top:14px;z-index:500;width:46px;height:46px;border-radius:23px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;color:var(--acc)}
 .fab svg{width:22px;height:22px}
@@ -120,7 +121,7 @@ main{position:relative;flex:1;overflow:hidden}
 <div class="alertbar hide" id="alertBar"><button class="t" id="alertGo"></button><button class="x" id="alertX" aria-label="Cerrar aviso">×</button></div>
 <section class="view" id="vMap">
   <div id="map"></div>
-  <button class="fab" id="locBtn" aria-label="Centrar en la localidad"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
+  <button class="fab" id="locBtn" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
   <button class="best-card hide" id="bestCard"></button>
 </section>
 
@@ -358,12 +359,15 @@ let meMarker,ring;
 function drawMe(){
   if(!S.me)return;
   const ll=[S.me.lat,S.me.lon];
-  if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[0,0]}),zIndexOffset:1000,interactive:false}).addTo(map);else meMarker.setLatLng(ll);
   if(ring)ring.remove();
   if(+S.radius>0)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
 }
+let gps=null,gpsDot=null,gpsAcc=null,gpsFirst=true;
 const PUMP='<svg viewBox="0 0 24 24"><path d="M5 3h9a1 1 0 0 1 1 1v8h1.5a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3.3 3.3V17.5a3 3 0 0 1-6 0V14H15v7H4V4a1 1 0 0 1 1-1zm1.5 2v5h6V5z"/></svg>';
-function fit(){
+function fit(force){
+  if(!force&&gps&&(!S.me||dist(S.me,gps)<40)){
+    const near=visible().map(x=>({x,d:dist(gps,x)})).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>[o.x.lat,o.x.lon]);
+    map.fitBounds(L.latLngBounds([[gps.lat,gps.lon],...near]),{paddingTopLeft:[40,100],paddingBottomRight:[40,120],maxZoom:15});return}
   if(S.me){
     const v=visible().sort((a,c)=>a.d-c.d).slice(0,6);
     const pts=[[S.me.lat,S.me.lon],...v.map(s=>[s.lat,s.lon])];
@@ -587,7 +591,7 @@ function setView(v){
 /* ---------- eventos ---------- */
 $('fuelSeg').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.fuel=b.dataset.f;store.set('fuel',S.fuel);render(false)};
 $('sortSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='dist'&&!S.me){toast('Elige una localidad para ordenar por distancia');return}S.sort=b.dataset.s;store.set('sort',S.sort);render(false)};
-$('radius').onchange=e=>{S.radius=+e.target.value;store.set('radius',S.radius);render(true)};
+$('radius').onchange=e=>{S.radius=+e.target.value;store.set('radius',S.radius);render(false);fit(true)};
 $('favT').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.setAttribute('aria-pressed',S.favOnly);render(false)};
 $('openT').onclick=e=>{S.openOnly=!S.openOnly;e.currentTarget.setAttribute('aria-pressed',S.openOnly);render(false)};
 $('alertX').onclick=()=>$('alertBar').classList.add('hide');
@@ -595,12 +599,21 @@ $('list').parentElement.onclick=e=>{const r=e.target.closest('.row');if(r)openSt
 $('tabMap').onclick=()=>setView('map');$('tabList').onclick=()=>setView('list');
 $('provBtn').onclick=pickProv;
 $('refresh').onclick=()=>{if(S.prov)load(S.prov,true);else pickProv()};
-$('locBtn').onclick=()=>fit();
+function onGps(p){
+  gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};
+  const ll=[gps.lat,gps.lon];
+  if(!gpsDot)gpsDot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="gps"></div>',iconSize:[0,0]}),zIndexOffset:2000,interactive:false}).addTo(map);else gpsDot.setLatLng(ll);
+  if(gps.acc<1500){if(!gpsAcc)gpsAcc=L.circle(ll,{radius:gps.acc,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map);else gpsAcc.setLatLng(ll).setRadius(gps.acc)}
+  if(gpsFirst){gpsFirst=false;fit()}
+}
+function startGps(){try{navigator.geolocation.watchPosition(onGps,()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:20000})}catch(e){}}
+$('locBtn').onclick=()=>{if(gps)fit();else{fit(true);startGps()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prov&&Date.now()-S.fetched>STALE)load(S.prov,true)});
 
 /* ---------- inicio ---------- */
 if(S.prov){const c=store.get('data2_'+S.prov,null);if(c){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
 render(false);
+if(navigator.geolocation)startGps();
 if(S.prov)load(S.prov,false);else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

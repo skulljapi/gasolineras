@@ -1,4 +1,4 @@
-const C='gasolineras-v5';
+const C='gasolineras-v6';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
