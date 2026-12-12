@@ -15,6 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f6,#0d0e11);--card:light-dark(#fff,#1c1d22);--ink:light-dark(#15171b,#f3f4f6);--sub:light-dark(#6b6f78,#9a9ea8);--line:light-dark(#e3e4e8,#2a2c33);--acc:#ff6a13;--acc2:light-dark(#fff1e8,#3a2414);--g:#16a34a;--a:#d98b06;--r:#dc2626;--tab:light-dark(rgba(255,255,255,.92),rgba(24,25,30,.92));--sh:0 6px 24px rgba(0,0,0,.14)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -53,9 +54,9 @@ header{background:var(--card);padding:calc(env(safe-area-inset-top) + 8px) 16px 
 </style>
 <header>
   <div class="top">
-    <button class="prov" id="provBtn" aria-label="Cambiar provincia">
+    <button class="prov" id="provBtn" aria-label="Cambiar localidad">
       <b><span id="provName">Gasolineras</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></b>
-      <small id="upd">Buscando tu ubicación…</small>
+      <small id="upd">Elige una localidad</small>
     </button>
     <button class="ibtn" id="refresh" aria-label="Actualizar precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
   </div>
@@ -65,7 +66,7 @@ header{background:var(--card);padding:calc(env(safe-area-inset-top) + 8px) 16px 
     </div>
     <label class="sel" aria-label="Distancia">
       <select id="radius">
-        <option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="0">Provincia</option>
+        <option value="-1">Solo aquí</option><option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="0">Provincia</option>
       </select>
     </label>
   </div>
@@ -81,7 +82,7 @@ main{position:relative;flex:1;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--bg)}
 .leaflet-container{font:inherit;background:var(--bg)}
 .leaflet-control-attribution{font-size:10px}
-@media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+
 .pin{position:absolute;transform:translate(-50%,-100%);background:var(--card);color:var(--ink);border-radius:9px;padding:3px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid var(--c,#888);font-variant-numeric:tabular-nums}
 .pin::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c,#888);border-bottom:0}
 .pin.c1{--c:var(--g)}.pin.c2{--c:var(--a)}.pin.c3{--c:var(--r)}
@@ -93,9 +94,9 @@ main{position:relative;flex:1;overflow:hidden}
 .alertbar button.t{flex:1;text-align:start;color:#fff;font-size:14px;line-height:1.3}
 .alertbar button.t b{display:block;font-size:15px}
 .alertbar .x{width:40px;height:40px;color:#fff;font-size:22px;flex:none}
-.me{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 0 rgba(26,115,232,.5);animation:pulse 2s infinite}
+.me{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 @keyframes pulse{70%{box-shadow:0 0 0 14px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
-.fab{position:absolute;right:14px;top:14px;z-index:500;width:46px;height:46px;border-radius:23px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;color:#1a73e8}
+.fab{position:absolute;right:14px;top:14px;z-index:500;width:46px;height:46px;border-radius:23px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;color:var(--acc)}
 .fab svg{width:22px;height:22px}
 .best-card{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:start;width:auto}
 .best-card .badge{flex:none;width:42px;height:42px;border-radius:12px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:20px}
@@ -110,7 +111,7 @@ main{position:relative;flex:1;overflow:hidden}
 <div class="alertbar hide" id="alertBar"><button class="t" id="alertGo"></button><button class="x" id="alertX" aria-label="Cerrar aviso">×</button></div>
 <section class="view" id="vMap">
   <div id="map"></div>
-  <button class="fab" id="locBtn" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
+  <button class="fab" id="locBtn" aria-label="Centrar en la localidad"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
   <button class="best-card hide" id="bestCard"></button>
 </section>
 
@@ -218,6 +219,8 @@ nav button[aria-selected=true]{color:var(--acc)}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script>
 {
 const API='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
@@ -225,7 +228,6 @@ const HIST='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/Pre
 // Si el Ministerio bloquea las llamadas desde el navegador, pon aquí la dirección de tu proxy (ver proxy-worker.js), p. ej. 'https://gasolineras.tunombre.workers.dev/?url='
 const PROXY='https://broken-sun-e10c.japirulito96.workers.dev/?url=';
 const api=u=>u.startsWith('https://sedeaplicaciones')&&PROXY?PROXY+encodeURIComponent(u):u;
-const GEO='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=es';
 const FUELS={gasoleo:{k:'Precio Gasoleo A',l:'Diésel'},g95:{k:'Precio Gasolina 95 E5',l:'Gasolina 95'},g98:{k:'Precio Gasolina 98 E5',l:'Gasolina 98'}};
 const PROV={'01':'Álava','02':'Albacete','03':'Alicante','04':'Almería','05':'Ávila','06':'Badajoz','07':'Illes Balears','08':'Barcelona','09':'Burgos','10':'Cáceres','11':'Cádiz','12':'Castellón','13':'Ciudad Real','14':'Córdoba','15':'A Coruña','16':'Cuenca','17':'Girona','18':'Granada','19':'Guadalajara','20':'Gipuzkoa','21':'Huelva','22':'Huesca','23':'Jaén','24':'León','25':'Lleida','26':'La Rioja','27':'Lugo','28':'Madrid','29':'Málaga','30':'Murcia','31':'Navarra','32':'Ourense','33':'Asturias','34':'Palencia','35':'Las Palmas','36':'Pontevedra','37':'Salamanca','38':'Santa Cruz de Tenerife','39':'Cantabria','40':'Segovia','41':'Sevilla','42':'Soria','43':'Tarragona','44':'Teruel','45':'Toledo','46':'Valencia','47':'Valladolid','48':'Bizkaia','49':'Zamora','50':'Zaragoza','51':'Ceuta','52':'Melilla'};
 const STALE=30*60*1000;
@@ -238,13 +240,13 @@ const km=d=>d==null?'':d<1?Math.round(d*1000)+' m':d.toFixed(d<10?1:0).replace('
 const store={get(k,d){try{const v=localStorage.getItem('gas_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gas_'+k,JSON.stringify(v))}catch(e){}}};
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
-const S={prov:store.get('prov',null),stations:[],fecha:'',fetched:0,me:null,fuel:store.get('fuel','gasoleo'),radius:store.get('radius',10),sort:store.get('sort','price'),favOnly:false,openOnly:false,view:'map',favs:new Set(store.get('favs',[])),alerts:store.get('alerts',{}),hdays:14,sel:null,loading:false};
+const S={prov:store.get('prov',null),mun:store.get('mun',null),stations:[],fecha:'',fetched:0,me:null,fuel:store.get('fuel','gasoleo'),radius:store.get('radius',10),sort:store.get('sort','price'),favOnly:false,openOnly:false,view:'map',favs:new Set(store.get('favs',[])),alerts:store.get('alerts',{}),hdays:14,sel:null,loading:false};
 
 function dist(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 
 function parse(json){
   const coord=s=>{const n=parseFloat(String(s||'').replace(',','.'));return isFinite(n)?n:null};
-  return (json.ListaEESSPrecio||[]).map(e=>({id:e.IDEESS,name:(e['Rótulo']||'Gasolinera').trim(),addr:(e['Dirección']||'').trim(),town:(e.Localidad||e.Municipio||'').trim(),cp:e['C.P.']||'',hours:e.Horario||'',lat:coord(e.Latitud),lon:coord(e['Longitud (WGS84)']),p:{gasoleo:num(e['Precio Gasoleo A']),g95:num(e['Precio Gasolina 95 E5']),g98:num(e['Precio Gasolina 98 E5']),prem:num(e['Precio Gasoleo Premium'])}})).filter(s=>s.lat!=null&&s.lon!=null);
+  return (json.ListaEESSPrecio||[]).map(e=>({id:e.IDEESS,name:(e['Rótulo']||'Gasolinera').trim(),addr:(e['Dirección']||'').trim(),town:(e.Localidad||e.Municipio||'').trim(),mid:e.IDMunicipio,mun:(e.Municipio||'').trim(),cp:e['C.P.']||'',hours:e.Horario||'',lat:coord(e.Latitud),lon:coord(e['Longitud (WGS84)']),p:{gasoleo:num(e['Precio Gasoleo A']),g95:num(e['Precio Gasolina 95 E5']),g98:num(e['Precio Gasolina 98 E5']),prem:num(e['Precio Gasoleo Premium'])}})).filter(s=>s.lat!=null&&s.lon!=null);
 }
 function brand(s){return s.length<=4?s:title(s)}
 function title(s){return s.toLowerCase().replace(/(^|[\s.\-\/(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())}
@@ -255,16 +257,16 @@ async function getJSON(url,ms){const c=new AbortController();const t=setTimeout(
 async function load(prov,force){
   if(!prov)return;
   const changed=prov!==S.prov;
-  S.prov=prov;store.set('prov',prov);$('provName').textContent=PROV[prov];
-  const cache=store.get('data_'+prov,null);
+  S.prov=prov;store.set('prov',prov);
+  const cache=store.get('data2_'+prov,null);
   if(cache&&(changed||!S.stations.length)){S.stations=cache.s;S.fecha=cache.f;S.fetched=cache.t;render(true)}
   if(!force&&cache&&Date.now()-cache.t<STALE){hideState();return}
-  if(!cache)showState('<b>Cargando precios…</b>'+esc(PROV[prov]));
+  if(!cache)showState('<b>Cargando gasolineras…</b>'+esc(PROV[prov]));
   S.loading=true;$('refresh').classList.add('spin');
   try{
     const j=await getJSON(API+prov,30000);
     S.stations=parse(j);S.fecha=j.Fecha||'';S.fetched=Date.now();
-    store.set('data_'+prov,{s:S.stations,f:S.fecha,t:S.fetched});
+    store.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched});
     hideState();render(changed||!cache);checkAlerts();
   }catch(e){
     if(cache){hideState();toast('No se pudo actualizar. Muestro los precios guardados.')}
@@ -272,32 +274,11 @@ async function load(prov,force){
   }finally{S.loading=false;$('refresh').classList.remove('spin');updLabel()}
 }
 
-async function provFrom(me){
-  try{
-    const j=await getJSON(GEO+'&lat='+me.lat+'&lon='+me.lon,10000);
-    const a=j.address||{};const cp=(a.postcode||'').slice(0,2);
-    if(PROV[cp])return cp;
-    const names=[a.province,a.state_district,a.county,a.state].map(norm);
-    for(const [k,v] of Object.entries(PROV))if(names.some(n=>n&&(n.includes(norm(v))||norm(v).includes(n))))return k;
-  }catch(e){}
-  return null;
-}
-
-function locate(fly){
-  if(!navigator.geolocation){noLoc();return}
-  $('upd').textContent='Buscando tu ubicación…';
-  navigator.geolocation.getCurrentPosition(async p=>{
-    S.me={lat:p.coords.latitude,lon:p.coords.longitude};
-    drawMe();
-    const prov=await provFrom(S.me)||S.prov;
-    if(prov){await load(prov,false);render(true)}else pickProv();
-    if(fly)fit();
-  },()=>noLoc(),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
-}
-function noLoc(){
-  toast('Sin acceso a la ubicación. Elige la provincia a mano.');
-  if(S.prov)load(S.prov,false);else{showState('<b>¿Dónde buscamos?</b>Activa la ubicación o elige tu provincia.<br><button id="choose">Elegir provincia</button>');}
-  updLabel();
+function cityCenter(){
+  if(!S.mun)return null;
+  const xs=S.stations.filter(s=>s.mid===S.mun.id);if(!xs.length)return null;
+  const med=a=>{a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+  return {lat:med(xs.map(s=>s.lat)),lon:med(xs.map(s=>s.lon))};
 }
 
 /* ---------- horarios ---------- */
@@ -328,9 +309,10 @@ const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2
 
 /* ---------- filtros ---------- */
 function visible(forList){
-  const f=S.fuel,r=S.me&&+S.radius?+S.radius:0;
+  const f=S.fuel,r=S.me?+S.radius:0;
   let out=S.stations.filter(s=>s.p[f]!=null).map(s=>({...s,d:S.me?dist(S.me,s):null}));
-  if(r)out=out.filter(s=>s.d<=r);
+  if(r>0)out=out.filter(s=>s.d<=r);
+  if(r<0)out=out.filter(s=>s.mid===S.mun.id);
   if(S.favOnly)out=out.filter(s=>S.favs.has(s.id));
   if(S.openOnly)out=out.filter(s=>openState(s)?.open===true);
   return out;
@@ -346,7 +328,18 @@ function bands(list){
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([40.4,-3.7],6);
 let tiles;
-function setTiles(){if(tiles)return;tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)}
+const ATTR='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+function rasterTiles(){tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)}
+function setTiles(){
+  if(tiles){tiles.remove();tiles=null}
+  try{
+    if(!L.maplibreGL||!window.maplibregl)throw 0;
+    let style=dark.matches?'dark':'liberty';
+    tiles=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+style,attribution:ATTR}).addTo(map);
+    const gl=tiles.getMaplibreMap&&tiles.getMaplibreMap();
+    if(gl)gl.on('error',()=>{if(style!=='liberty'&&!gl.isStyleLoaded()){style='liberty';gl.setStyle('https://tiles.openfreemap.org/styles/liberty')}});
+  }catch(e){if(tiles){tiles.remove();tiles=null}rasterTiles()}
+}
 setTiles();dark.addEventListener?.('change',setTiles);
 const layer=L.layerGroup().addTo(map);
 let meMarker,ring;
@@ -355,10 +348,10 @@ function drawMe(){
   const ll=[S.me.lat,S.me.lon];
   if(!meMarker)meMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[0,0]}),zIndexOffset:1000,interactive:false}).addTo(map);else meMarker.setLatLng(ll);
   if(ring)ring.remove();
-  if(+S.radius)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
+  if(+S.radius>0)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
 }
 function fit(){
-  if(S.me&&+S.radius){map.fitBounds(L.latLng(S.me.lat,S.me.lon).toBounds(S.radius*2000),{padding:[10,10]});return}
+  if(S.me&&+S.radius>0){map.fitBounds(L.latLng(S.me.lat,S.me.lon).toBounds(S.radius*2000),{padding:[10,10]});return}
   const v=visible();if(v.length)map.fitBounds(L.latLngBounds(v.map(s=>[s.lat,s.lon])),{padding:[30,30]});
   else if(S.me)map.setView([S.me.lat,S.me.lon],13);
 }
@@ -373,7 +366,7 @@ function drawMap(){
     m.on('click',()=>openStation(s.id));layer.addLayer(m);
   });
   const top=v.filter(s=>s.p[S.fuel]===b.min).sort((a,c)=>(a.d??0)-(c.d??0))[0];
-  card.innerHTML='<div class="badge">★</div><div class="t"><small>La más barata'+(S.me&&+S.radius?' a '+S.radius+' km':' de la provincia')+'</small><b>'+esc(brand(top.name))+'</b><span>'+esc(title(top.town))+(top.d!=null?' · '+km(top.d):'')+'</span></div><div class="p">'+fmt(top.p[S.fuel])+' <i>€/l</i></div>';
+  card.innerHTML='<div class="badge">★</div><div class="t"><small>La más barata '+(S.me&&+S.radius>0?'a '+S.radius+' km':S.me&&+S.radius<0?'en '+esc(S.mun.name):'de la provincia')+'</small><b>'+esc(brand(top.name))+'</b><span>'+esc(title(top.town))+(top.d!=null?' · '+km(top.d):'')+'</span></div><div class="p">'+fmt(top.p[S.fuel])+' <i>€/l</i></div>';
   card.onclick=()=>openStation(top.id);
   card.classList.remove('hide');
 }
@@ -420,10 +413,32 @@ $('back').onclick=closeSheet;
 function pickProv(){
   S.sel=null;
   const draw=q=>Object.entries(PROV).filter(([,v])=>norm(v).includes(norm(q))).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,v])=>'<li><button data-p="'+k+'" class="'+(k===S.prov?'on':'')+'">'+v+(k===S.prov?'<span>✓</span>':'')+'</button></li>').join('');
-  $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>Provincia</h2><p>Con la ubicación activada se elige sola.</p></div></div><input class="search" id="pq" type="search" placeholder="Buscar provincia" autocomplete="off"><ul class="plist" id="pl">'+draw('')+'</ul>';
+  $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>Provincia</h2><p>Primero la provincia y luego la localidad.</p></div></div><input class="search" id="pq" type="search" placeholder="Buscar provincia" autocomplete="off"><ul class="plist" id="pl">'+draw('')+'</ul>';
   $('pq').oninput=e=>{$('pl').innerHTML=draw(e.target.value)};
-  $('pl').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;closeSheet();if(S.me&&b.dataset.p!==S.prov){S.radius=0;$('radius').value='0';store.set('radius',0)}load(b.dataset.p,false).then(()=>render(true))};
+  $('pl').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;
+    const p=b.dataset.p;
+    if(p!==S.prov){S.mun=null;store.set('mun',null)}
+    $('sheetBody').innerHTML='<div class="empty"><b>Cargando localidades…</b>'+esc(PROV[p])+'</div>';
+    await load(p,false);
+    if(S.stations.length)pickMun();else closeSheet();
+  };
   openSheet();
+}
+function pickMun(){
+  const g=new Map();
+  for(const x of S.stations){const o=g.get(x.mid)||{id:x.mid,name:title(x.mun),n:0};o.n++;g.set(x.mid,o)}
+  const all=[...g.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const draw=q=>all.filter(m=>norm(m.name).includes(norm(q))).map(m=>'<li><button data-m="'+esc(m.id)+'" class="'+(S.mun&&S.mun.id===m.id?'on':'')+'">'+esc(m.name)+'<span style="color:var(--sub);font-size:14px;font-weight:400">'+m.n+' gasolinera'+(m.n>1?'s':'')+'</span></button></li>').join('');
+  $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>Localidad</h2><p>'+esc(PROV[S.prov])+' · <button id="backProv" style="color:var(--acc);font-weight:600">cambiar provincia</button></p></div></div><input class="search" id="mq" type="search" placeholder="Buscar localidad" autocomplete="off"><ul class="plist" id="ml"><li><button data-m="" class="'+(!S.mun?'on':'')+'"><b>Toda la provincia</b></button></li>'+draw('')+'</ul>';
+  $('backProv').onclick=pickProv;
+  $('mq').oninput=e=>{$('ml').innerHTML=draw(e.target.value)};
+  $('ml').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;
+    const m=all.find(x=>x.id===b.dataset.m);
+    S.mun=m?{id:m.id,name:m.name}:null;store.set('mun',S.mun);
+    if(!S.mun&&S.sort==='dist'){S.sort='price';store.set('sort','price')}
+    closeSheet();render(true);
+  };
+  openSheet();setTimeout(()=>{try{$('mq').focus()}catch(e){}},350);
 }
 
 function openLabel(s){const o=openState(s);if(!o)return '';if(!o.open)return '<span class="shut">Cerrada ahora</span> · ';return '<span class="open">'+(o.until==null?'Abierta 24 h':'Abierta · cierra a las '+hm(o.until))+'</span> · '}
@@ -531,14 +546,15 @@ function updLabel(){
   if(!S.fetched){return}
   const n=visible().length;
   const h=(S.fecha.split(' ')[1]||'').slice(0,5);
-  $('upd').textContent=n+' gasolineras'+(h?' · precios de las '+h:'');
+  $('upd').textContent=(S.mun?PROV[S.prov]+' · ':'')+n+' gasolineras'+(h?' · precios de las '+h:'');
 }
 function render(refit){
   document.querySelectorAll('#fuelSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.fuel));
   document.querySelectorAll('#sortSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sort));
+  S.me=cityCenter();
   $('radius').value=String(S.radius);$('radius').disabled=!S.me;
-  if(S.prov)$('provName').textContent=PROV[S.prov];
-  drawMe();drawMap();drawList();updLabel();
+  $('provName').textContent=S.mun?S.mun.name:S.prov?PROV[S.prov]:'Gasolineras';
+  if(meMarker&&!S.me){meMarker.remove();meMarker=null}if(ring&&!S.me){ring.remove();ring=null}drawMe();drawMap();drawList();updLabel();
   if(refit)fit();
 }
 function setView(v){
@@ -549,7 +565,7 @@ function setView(v){
 
 /* ---------- eventos ---------- */
 $('fuelSeg').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.fuel=b.dataset.f;store.set('fuel',S.fuel);render(false)};
-$('sortSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='dist'&&!S.me){toast('Activa la ubicación para ordenar por distancia');return}S.sort=b.dataset.s;store.set('sort',S.sort);render(false)};
+$('sortSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='dist'&&!S.me){toast('Elige una localidad para ordenar por distancia');return}S.sort=b.dataset.s;store.set('sort',S.sort);render(false)};
 $('radius').onchange=e=>{S.radius=+e.target.value;store.set('radius',S.radius);render(true)};
 $('favT').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.setAttribute('aria-pressed',S.favOnly);render(false)};
 $('openT').onclick=e=>{S.openOnly=!S.openOnly;e.currentTarget.setAttribute('aria-pressed',S.openOnly);render(false)};
@@ -557,14 +573,14 @@ $('alertX').onclick=()=>$('alertBar').classList.add('hide');
 $('list').parentElement.onclick=e=>{const r=e.target.closest('.row');if(r)openStation(r.dataset.id)};
 $('tabMap').onclick=()=>setView('map');$('tabList').onclick=()=>setView('list');
 $('provBtn').onclick=pickProv;
-$('refresh').onclick=()=>{if(S.prov)load(S.prov,true);else locate(true)};
-$('locBtn').onclick=()=>{if(S.me){map.setView([S.me.lat,S.me.lon],14)}locate(!S.me)};
+$('refresh').onclick=()=>{if(S.prov)load(S.prov,true);else pickProv()};
+$('locBtn').onclick=()=>fit();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prov&&Date.now()-S.fetched>STALE)load(S.prov,true)});
 
 /* ---------- inicio ---------- */
-if(S.prov){const c=store.get('data_'+S.prov,null);if(c){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
+if(S.prov){const c=store.get('data2_'+S.prov,null);if(c){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
 render(false);
-locate(true);
+if(S.prov)load(S.prov,false);else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
