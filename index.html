@@ -81,6 +81,7 @@ main{position:relative;flex:1;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--bg)}
 .leaflet-container{font:inherit;background:var(--bg)}
 .leaflet-control-attribution{font-size:10px}
+@media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
 .pin{position:absolute;transform:translate(-50%,-100%);background:var(--card);color:var(--ink);border-radius:9px;padding:3px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid var(--c,#888);font-variant-numeric:tabular-nums}
 .pin::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c,#888);border-bottom:0}
 .pin.c1{--c:var(--g)}.pin.c2{--c:var(--a)}.pin.c3{--c:var(--r)}
@@ -345,7 +346,7 @@ function bands(list){
 const dark=matchMedia('(prefers-color-scheme: dark)');
 const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([40.4,-3.7],6);
 let tiles;
-function setTiles(){if(tiles)tiles.remove();tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(dark.matches?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map)}
+function setTiles(){if(tiles)return;tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)}
 setTiles();dark.addEventListener?.('change',setTiles);
 const layer=L.layerGroup().addTo(map);
 let meMarker,ring;
