@@ -208,6 +208,8 @@ nav button[aria-selected=true]{color:var(--acc)}
 .acts svg{width:20px;height:20px}
 .go-l{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--sub)}
 .acts a{font-size:15px}
+.sheet.full{top:calc(env(safe-area-inset-top) + 10px);max-height:none;padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+.sheet.full .pick-h{position:sticky;top:-8px;background:var(--card);padding-top:8px;margin-top:-8px;z-index:2}
 .plist{list-style:none;margin:0;padding:0}
 .plist button{width:100%;text-align:start;min-height:48px;padding:0 4px;border-bottom:1px solid var(--line);font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .plist button.on{color:var(--acc);font-weight:700}
@@ -487,7 +489,7 @@ function openStation(id){
   const om=$('onMap');if(om)om.onclick=()=>{closeSheet();setView('map');map.setView([s.lat,s.lon],16)};
   openSheet();drawMap();
 }
-function openSheet(){$('back').classList.add('on');$('sheet').classList.add('on')}
+function openSheet(full){$('sheet').classList.toggle('full',!!full);$('sheet').scrollTop=0;$('back').classList.add('on');$('sheet').classList.add('on')}
 function closeSheet(){$('back').classList.remove('on');$('sheet').classList.remove('on');$('sheet').style.transform='';if(S.sel){S.sel=null;drawMap()}}
 $('back').onclick=closeSheet;
 {let y0=null;const sh=$('sheet');
@@ -498,8 +500,9 @@ $('back').onclick=closeSheet;
 function pickProv(){
   S.sel=null;
   const draw=q=>Object.entries(PROV).filter(([,v])=>norm(v).includes(norm(q))).sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([k,v])=>'<li><button data-p="'+k+'" class="'+(k===S.prov?'on':'')+'">'+v+(k===S.prov?'<span>✓</span>':'')+'</button></li>').join('');
-  $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>Provincia</h2><p>Primero la provincia y luego la localidad.</p></div></div><input class="search" id="pq" type="search" placeholder="Buscar provincia" autocomplete="off"><ul class="plist" id="pl">'+draw('')+'</ul>';
-  $('pq').oninput=e=>{$('pl').innerHTML=draw(e.target.value)};
+  $('sheetBody').innerHTML='<div class="pick-h"><div class="sh-h"><div class="t"><h2>Provincia</h2><p>Primero la provincia y luego la localidad.</p></div><button class="ibtn" id="pX" aria-label="Cerrar">✕</button></div><input class="search" id="pq" type="search" placeholder="Buscar provincia" autocomplete="off"></div><ul class="plist" id="pl">'+draw('')+'</ul>';
+  $('pX').onclick=closeSheet;
+  $('pq').oninput=e=>{$('pl').innerHTML=draw(e.target.value);$('sheet').scrollTop=0};
   $('pl').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;
     const p=b.dataset.p;
     if(p!==S.prov){S.mun=null;store.set('mun',null)}
@@ -507,23 +510,23 @@ function pickProv(){
     await load(p,false);
     if(S.stations.length)pickMun();else closeSheet();
   };
-  openSheet();
+  openSheet(true);
 }
 function pickMun(){
   const g=new Map();
   for(const x of S.stations){const o=g.get(x.mid)||{id:x.mid,name:title(x.mun),n:0};o.n++;g.set(x.mid,o)}
   const all=[...g.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
   const draw=q=>all.filter(m=>norm(m.name).includes(norm(q))).map(m=>'<li><button data-m="'+esc(m.id)+'" class="'+(S.mun&&S.mun.id===m.id?'on':'')+'">'+esc(m.name)+'<span style="color:var(--sub);font-size:14px;font-weight:400">'+m.n+' gasolinera'+(m.n>1?'s':'')+'</span></button></li>').join('');
-  $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>Localidad</h2><p>'+esc(PROV[S.prov])+' · <button id="backProv" style="color:var(--acc);font-weight:600">cambiar provincia</button></p></div></div><input class="search" id="mq" type="search" placeholder="Buscar localidad" autocomplete="off"><ul class="plist" id="ml"><li><button data-m="" class="'+(!S.mun?'on':'')+'"><b>Toda la provincia</b></button></li>'+draw('')+'</ul>';
-  $('backProv').onclick=pickProv;
-  $('mq').oninput=e=>{$('ml').innerHTML=draw(e.target.value)};
+  $('sheetBody').innerHTML='<div class="pick-h"><div class="sh-h"><div class="t"><h2>Localidad</h2><p>'+esc(PROV[S.prov])+' · <button id="backProv" style="color:var(--acc);font-weight:600">cambiar provincia</button></p></div><button class="ibtn" id="mX" aria-label="Cerrar">✕</button></div><input class="search" id="mq" type="search" placeholder="Buscar localidad" autocomplete="off"></div><ul class="plist" id="ml"><li><button data-m="" class="'+(!S.mun?'on':'')+'"><b>Toda la provincia</b></button></li>'+draw('')+'</ul>';
+  $('backProv').onclick=pickProv;$('mX').onclick=closeSheet;
+  $('mq').oninput=e=>{$('ml').innerHTML=(e.target.value?'':'<li><button data-m=""><b>Toda la provincia</b></button></li>')+draw(e.target.value);$('sheet').scrollTop=0};
   $('ml').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;
     const m=all.find(x=>x.id===b.dataset.m);
     S.mun=m?{id:m.id,name:m.name}:null;store.set('mun',S.mun);
     if(!S.mun&&S.sort==='dist'){S.sort='price';store.set('sort','price')}
     closeSheet();render(true);
   };
-  openSheet();setTimeout(()=>{try{$('mq').focus()}catch(e){}},350);
+  openSheet(true);
 }
 
 function openLabel(s){const o=openState(s);if(!o)return '';if(!o.open)return '<span class="shut">Cerrada ahora</span> · ';return '<span class="open">'+(o.until==null?'Abierta 24 h':'Abierta · cierra a las '+hm(o.until))+'</span> · '}
@@ -637,7 +640,7 @@ function render(refit){
   document.querySelectorAll('#fuelSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.fuel));
   document.querySelectorAll('#sortSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.sort));
   S.me=cityCenter();
-  $('radius').value=String(S.radius);$('radius').disabled=!S.me;
+  $('radius').value=S.me?String(S.radius):'0';
   $('provName').textContent=S.mun?S.mun.name:S.prov?PROV[S.prov]:'Gasolineras';
   if(meMarker&&!S.me){meMarker.remove();meMarker=null}if(ring&&!S.me){ring.remove();ring=null}drawMe();drawMap();drawList();updLabel();
   if(refit)fit();
@@ -651,7 +654,7 @@ function setView(v){
 /* ---------- eventos ---------- */
 $('fuelSeg').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.fuel=b.dataset.f;store.set('fuel',S.fuel);render(false)};
 $('sortSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='dist'&&!S.me){toast('Elige una localidad para ordenar por distancia');return}S.sort=b.dataset.s;store.set('sort',S.sort);render(false)};
-$('radius').onchange=e=>{S.radius=+e.target.value;store.set('radius',S.radius);render(false);fit(true)};
+$('radius').onchange=e=>{if(!S.me){e.target.value='0';if(S.prov){toast('Elige primero tu localidad');pickMun()}else pickProv();return}S.radius=+e.target.value;store.set('radius',S.radius);render(false);fit(true)};
 $('favT').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.setAttribute('aria-pressed',S.favOnly);render(false)};
 $('openT').onclick=e=>{S.openOnly=!S.openOnly;e.currentTarget.setAttribute('aria-pressed',S.openOnly);render(false)};
 $('alertX').onclick=()=>$('alertBar').classList.add('hide');
@@ -677,7 +680,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prov&&D
 if(S.prov){const c=store.get('data2_'+S.prov,null);if(c){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
 render(false);
 if(navigator.geolocation)startGps();
-if(S.prov)load(S.prov,false);else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
+if(S.prov)load(S.prov,false).then(()=>{if(store.get('mun','none')==='none'&&S.stations.length)pickMun()});else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
