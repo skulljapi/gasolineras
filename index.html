@@ -96,6 +96,15 @@ main{position:relative;flex:1;overflow:hidden}
 .pin.best .tx small{color:rgba(255,255,255,.9)}
 .pin.sel{outline:3px solid var(--acc);outline-offset:2px}
 .pin.off{opacity:.55;filter:grayscale(.6)}
+.neon #map,.neon .leaflet-container{background:#160c2e}
+.neon .pin{background:#1d1238;color:#fff;box-shadow:0 0 0 1.5px rgba(255,61,166,.55),0 0 14px rgba(255,61,166,.45)}
+.neon .pin::after{border-top-color:#1d1238}
+.neon .pin .tx small{color:#cdbcff}
+.neon .pin.best{background:#16d19a;color:#08131a;box-shadow:0 0 18px rgba(22,209,154,.8)}
+.neon .pin.best::after{border-top-color:#16d19a}
+.neon .pin.best .tx small{color:#0b3b2e}
+.neon .pin.best .ic svg{fill:#16a37a}
+.neon .leaflet-control-attribution{background:rgba(22,12,46,.8);color:#cdbcff}.neon .leaflet-control-attribution a{color:#ff7ac6}
 .far .pin{padding:2px 7px 2px 2px;gap:4px}
 .far .pin .ic{width:18px;height:18px}.far .pin .ic svg{width:11px;height:11px}
 .far .pin .tx b{font-size:12.5px}.far .pin .tx small{display:none}
@@ -121,6 +130,7 @@ main{position:relative;flex:1;overflow:hidden}
 <div class="alertbar hide" id="alertBar"><button class="t" id="alertGo"></button><button class="x" id="alertX" aria-label="Cerrar aviso">×</button></div>
 <section class="view" id="vMap">
   <div id="map"></div>
+  <button class="fab" id="styleBtn" style="top:70px" aria-label="Cambiar estilo del mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></button>
   <button class="fab" id="locBtn" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg></button>
   <button class="best-card hide" id="bestCard"></button>
 </section>
@@ -342,17 +352,67 @@ const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([40.4
 let tiles;
 const ATTR='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 function rasterTiles(){tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)}
-function setTiles(){
+let mapStyle=store.get('mapStyle','neon');
+const NEON={bg:'#1f1240',land:'#24154a',park:'#1b4a4a',wood:'#173f40',water:'#0d6f9c',waterLine:'#29b8e0',build:'#35225f',build3:'#3d2870',casing:'#110824',motor:'#ff3da6',trunk:'#ff8a3d',sec:'#ffd166',minor:'#6b55a8',path:'#4a3a7a',rail:'#7d68b8',border:'#b48cff',text:'#f6efff',halo:'#140a2a'};
+function neonize(st){
+  const C=NEON,out=[];
+  for(const l of st.layers){
+    const id=l.id.toLowerCase(),p=l.paint=l.paint||{};
+    if(l.type==='background'){p['background-color']=C.bg;out.push(l);continue}
+    if(l.type==='fill'){
+      delete p['fill-pattern'];
+      p['fill-color']=/water|ocean|lake|river/.test(id)?C.water:/park|garden|grass|pitch|golf|cemetery/.test(id)?C.park:/wood|forest|scrub|wetland|landcover/.test(id)?C.wood:/building/.test(id)?C.build:C.land;
+      p['fill-outline-color']=/building/.test(id)?'#4a3486':p['fill-color'];
+      if(/building/.test(id))p['fill-opacity']=.9;
+      out.push(l);continue}
+    if(l.type==='fill-extrusion'){p['fill-extrusion-color']=C.build3;p['fill-extrusion-opacity']=.85;out.push(l);continue}
+    if(l.type==='line'){
+      delete p['line-pattern'];
+      let c=C.minor;
+      if(/water|river|stream|canal|ditch/.test(id))c=C.waterLine;
+      else if(/casing/.test(id))c=C.casing;
+      else if(/motorway/.test(id))c=C.motor;
+      else if(/trunk|primary/.test(id))c=C.trunk;
+      else if(/secondary|tertiary/.test(id))c=C.sec;
+      else if(/rail|transit/.test(id))c=C.rail;
+      else if(/boundary|admin/.test(id))c=C.border;
+      else if(/path|track|foot|cycle|steps|pedestrian/.test(id))c=C.path;
+      p['line-color']=c;
+      if(/(motorway|trunk|primary)/.test(id)&&!/casing|tunnel|bridge|link/.test(id)){
+        const g={id:l.id+'_glow',type:'line',source:l.source,'source-layer':l['source-layer'],filter:l.filter,minzoom:l.minzoom,maxzoom:l.maxzoom,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c,'line-opacity':.35,'line-blur':6,'line-width':['interpolate',['linear'],['zoom'],6,3,12,9,16,26]}};
+        for(const k in g)if(g[k]===undefined)delete g[k];out.push(g);
+      }
+      out.push(l);continue}
+    if(l.type==='symbol'){
+      if(l.layout&&l.layout['text-field']!==undefined){p['text-color']=/water|ocean|sea|lake/.test(id)?'#8fe3ff':C.text;p['text-halo-color']=C.halo;p['text-halo-width']=1.6}
+      if(l.layout&&l.layout['icon-image']!==undefined)p['icon-opacity']=.55;
+      if(/poi/.test(id)&&!/rank1|major/.test(id))p['text-opacity']=.75;
+      out.push(l);continue}
+    out.push(l);
+  }
+  st.layers=out;return st;
+}
+let neonCache=null;
+async function neonStyle(){
+  if(neonCache)return JSON.parse(neonCache);
+  const r=await fetch('https://tiles.openfreemap.org/styles/liberty');if(!r.ok)throw 0;
+  const st=neonize(await r.json());neonCache=JSON.stringify(st);return st;
+}
+async function setTiles(){
   if(tiles){tiles.remove();tiles=null}
+  document.body.classList.toggle('neon',mapStyle==='neon');
   try{
     if(!L.maplibreGL||!window.maplibregl)throw 0;
+    if(mapStyle==='neon'){
+      try{const st=await neonStyle();if(tiles){tiles.remove();tiles=null}tiles=L.maplibreGL({style:st,attribution:ATTR}).addTo(map);return}catch(e){document.body.classList.remove('neon')}
+    }
     let style=dark.matches?'dark':'liberty';
     tiles=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+style,attribution:ATTR}).addTo(map);
     const gl=tiles.getMaplibreMap&&tiles.getMaplibreMap();
     if(gl)gl.on('error',()=>{if(style!=='liberty'&&!gl.isStyleLoaded()){style='liberty';gl.setStyle('https://tiles.openfreemap.org/styles/liberty')}});
   }catch(e){if(tiles){tiles.remove();tiles=null}rasterTiles()}
 }
-setTiles();dark.addEventListener?.('change',setTiles);
+setTiles();dark.addEventListener?.('change',()=>{if(mapStyle!=='neon')setTiles()});
 const layer=L.layerGroup().addTo(map);
 const zc=()=>$('map').classList.toggle('far',map.getZoom()<13);map.on('zoomend',zc);zc();
 let meMarker,ring;
@@ -362,7 +422,7 @@ function drawMe(){
   if(ring)ring.remove();
   if(+S.radius>0)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
 }
-let gps=null,gpsDot=null,gpsAcc=null,gpsFirst=true;
+let gps=null,gpsDot=null,gpsAcc=null,gpsFirst=true,autoFit=true,lastAcc=1e9;
 const PUMP='<svg viewBox="0 0 24 24"><path d="M5 3h9a1 1 0 0 1 1 1v8h1.5a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3.3 3.3V17.5a3 3 0 0 1-6 0V14H15v7H4V4a1 1 0 0 1 1-1zm1.5 2v5h6V5z"/></svg>';
 function fit(force){
   if(!force&&gps&&(!S.me||dist(S.me,gps)<40)){
@@ -604,9 +664,12 @@ function onGps(p){
   const ll=[gps.lat,gps.lon];
   if(!gpsDot)gpsDot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="gps"></div>',iconSize:[0,0]}),zIndexOffset:2000,interactive:false}).addTo(map);else gpsDot.setLatLng(ll);
   if(gps.acc<1500){if(!gpsAcc)gpsAcc=L.circle(ll,{radius:gps.acc,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map);else gpsAcc.setLatLng(ll).setRadius(gps.acc)}
-  if(gpsFirst){gpsFirst=false;fit()}
+  if(autoFit&&(gpsFirst||(gps.acc<150&&lastAcc>=150))){fit()}
+  gpsFirst=false;lastAcc=gps.acc;
 }
 function startGps(){try{navigator.geolocation.watchPosition(onGps,()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:20000})}catch(e){}}
+map.on('dragstart',()=>{autoFit=false});
+$('styleBtn').onclick=()=>{mapStyle=mapStyle==='neon'?'normal':'neon';store.set('mapStyle',mapStyle);setTiles();toast(mapStyle==='neon'?'Estilo neón':'Estilo normal')};
 $('locBtn').onclick=()=>{if(gps)fit();else{fit(true);startGps()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prov&&Date.now()-S.fetched>STALE)load(S.prov,true)});
 
