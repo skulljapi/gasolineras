@@ -222,7 +222,7 @@ nav button[aria-selected=true]{color:var(--acc)}
 const API='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
 const HIST='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/FiltroProvincia/';
 // Si el Ministerio bloquea las llamadas desde el navegador, pon aquí la dirección de tu proxy (ver proxy-worker.js), p. ej. 'https://gasolineras.tunombre.workers.dev/?url='
-const PROXY='';
+const PROXY='https://broken-sun-e10c.japirulito96.workers.dev/?url=';
 const api=u=>u.startsWith('https://sedeaplicaciones')&&PROXY?PROXY+encodeURIComponent(u):u;
 const GEO='https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=es';
 const FUELS={gasoleo:{k:'Precio Gasoleo A',l:'Diésel'},g95:{k:'Precio Gasolina 95 E5',l:'Gasolina 95'},g98:{k:'Precio Gasolina 98 E5',l:'Gasolina 98'}};
