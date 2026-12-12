@@ -83,13 +83,22 @@ main{position:relative;flex:1;overflow:hidden}
 .leaflet-container{font:inherit;background:var(--bg)}
 .leaflet-control-attribution{font-size:10px}
 
-.pin{position:absolute;transform:translate(-50%,-100%);background:var(--card);color:var(--ink);border-radius:9px;padding:3px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid var(--c,#888);font-variant-numeric:tabular-nums}
-.pin::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c,#888);border-bottom:0}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border-radius:22px;padding:3px 10px 3px 3px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.28);font-variant-numeric:tabular-nums;margin-top:-8px}
+.pin::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--card);border-bottom:0}
+.pin .ic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c,#888);display:grid;place-items:center}
+.pin .ic svg{width:16px;height:16px;fill:#fff}
+.pin .tx b{display:block;font-size:15px;font-weight:800;line-height:1.05}
+.pin .tx small{display:block;font-size:11px;font-weight:600;color:var(--sub);line-height:1.15;max-width:76px;overflow:hidden;text-overflow:ellipsis}
 .pin.c1{--c:var(--g)}.pin.c2{--c:var(--a)}.pin.c3{--c:var(--r)}
-.pin.best{background:var(--g);color:#fff;font-size:15px;padding:4px 9px;z-index:2}
-.pin.best::before{content:"★ "}
-.pin.sel{outline:3px solid var(--acc);outline-offset:1px}
-.pin.off{opacity:.5}
+.pin.best{background:var(--g);color:#fff;transform:translate(-50%,-100%) scale(1.12);transform-origin:50% 100%;z-index:2}
+.pin.best::after{border-top-color:var(--g)}
+.pin.best .ic{background:#fff}.pin.best .ic svg{fill:var(--g)}
+.pin.best .tx small{color:rgba(255,255,255,.9)}
+.pin.sel{outline:3px solid var(--acc);outline-offset:2px}
+.pin.off{opacity:.55;filter:grayscale(.6)}
+.far .pin{padding:2px 7px 2px 2px;gap:4px}
+.far .pin .ic{width:18px;height:18px}.far .pin .ic svg{width:11px;height:11px}
+.far .pin .tx b{font-size:12.5px}.far .pin .tx small{display:none}
 .alertbar{position:absolute;left:12px;right:12px;top:12px;z-index:700;background:var(--g);color:#fff;border-radius:14px;box-shadow:var(--sh);display:flex;align-items:center;gap:10px;padding:10px 6px 10px 14px}
 .alertbar button.t{flex:1;text-align:start;color:#fff;font-size:14px;line-height:1.3}
 .alertbar button.t b{display:block;font-size:15px}
@@ -186,6 +195,8 @@ nav button[aria-selected=true]{color:var(--acc)}
 .go{background:var(--acc);color:#fff}
 .sec{background:var(--bg);color:var(--ink)}
 .acts svg{width:20px;height:20px}
+.go-l{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--sub)}
+.acts a{font-size:15px}
 .plist{list-style:none;margin:0;padding:0}
 .plist button{width:100%;text-align:start;min-height:48px;padding:0 4px;border-bottom:1px solid var(--line);font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .plist button.on{color:var(--acc);font-weight:700}
@@ -342,6 +353,7 @@ function setTiles(){
 }
 setTiles();dark.addEventListener?.('change',setTiles);
 const layer=L.layerGroup().addTo(map);
+const zc=()=>$('map').classList.toggle('far',map.getZoom()<13);map.on('zoomend',zc);zc();
 let meMarker,ring;
 function drawMe(){
   if(!S.me)return;
@@ -350,8 +362,15 @@ function drawMe(){
   if(ring)ring.remove();
   if(+S.radius>0)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
 }
+const PUMP='<svg viewBox="0 0 24 24"><path d="M5 3h9a1 1 0 0 1 1 1v8h1.5a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3.3 3.3V17.5a3 3 0 0 1-6 0V14H15v7H4V4a1 1 0 0 1 1-1zm1.5 2v5h6V5z"/></svg>';
 function fit(){
-  if(S.me&&+S.radius>0){map.fitBounds(L.latLng(S.me.lat,S.me.lon).toBounds(S.radius*2000),{padding:[10,10]});return}
+  if(S.me){
+    const v=visible().sort((a,c)=>a.d-c.d).slice(0,6);
+    const pts=[[S.me.lat,S.me.lon],...v.map(s=>[s.lat,s.lon])];
+    if(pts.length>1)map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[30,90],paddingBottomRight:[30,110],maxZoom:15});
+    else map.setView(pts[0],14);
+    return;
+  }
   const v=visible();if(v.length)map.fitBounds(L.latLngBounds(v.map(s=>[s.lat,s.lon])),{padding:[30,30]});
   else if(S.me)map.setView([S.me.lat,S.me.lon],13);
 }
@@ -362,7 +381,7 @@ function drawMap(){
   const b=bands(v);
   v.forEach(s=>{
     const p=s.p[S.fuel],best=p===b.min;
-    const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',html:'<div class="pin '+(best?'best':b.cls(p))+(S.sel===s.id?' sel':'')+(openState(s)?.open===false?' off':'')+'">'+fmt(p)+'</div>',iconSize:[0,0]}),zIndexOffset:best?900:Math.round((3-p)*100),keyboard:false});
+    const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',html:'<div class="pin '+(best?'best':b.cls(p))+(S.sel===s.id?' sel':'')+(openState(s)?.open===false?' off':'')+'"><span class="ic">'+PUMP+'</span><span class="tx"><b>'+fmt(p)+'</b><small>'+(best?'★ ':'')+esc(brand(s.name))+'</small></span></div>',iconSize:[0,0]}),zIndexOffset:best?900:Math.round((3-p)*100),keyboard:false});
     m.on('click',()=>openStation(s.id));layer.addLayer(m);
   });
   const top=v.filter(s=>s.p[S.fuel]===b.min).sort((a,c)=>(a.d??0)-(c.d??0))[0];
@@ -387,13 +406,15 @@ function openStation(id){
   const s=S.stations.find(x=>x.id===id);if(!s)return;
   S.sel=id;const d=S.me?dist(S.me,s):null;
   const dest=s.lat+','+s.lon;
-  const url=isIOS?'https://maps.apple.com/?daddr='+dest:'https://www.google.com/maps/dir/?api=1&destination='+dest;
+  const gUrl='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest;
+  const aUrl='https://maps.apple.com/directions?destination='+encodeURIComponent(dest)+'&mode=driving';
+  const wUrl='https://waze.com/ul?ll='+encodeURIComponent(dest)+'&navigate=yes';
   const fav=S.favs.has(id);
   const cells=[['gasoleo','Diésel'],['g95','Gasolina 95'],['g98','Gasolina 98'],['prem','Diésel+']].filter(([k])=>s.p[k]!=null);
   $('sheetBody').innerHTML='<div class="sh-h"><div class="t"><h2>'+esc(brand(s.name))+'</h2><p>'+esc(title(s.addr))+' · '+esc(title(s.town))+(d!=null?' · '+km(d):'')+'</p></div><button class="ibtn" id="favBtn" aria-label="'+(fav?'Quitar de favoritas':'Añadir a favoritas')+'" aria-pressed="'+fav+'" style="color:var(--acc)"><svg viewBox="0 0 24 24" fill="'+(fav?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></button></div>'+
   '<div class="prices">'+cells.map(([k,l])=>'<div class="'+(k===S.fuel?'on':'')+'"><small>'+l+'</small><b>'+fmt(s.p[k])+'</b></div>').join('')+'</div>'+
   (s.hours?'<p class="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+openLabel(s)+esc(s.hours)+'</span></p>':'')+
-  '<div class="acts"><a class="go" href="'+url+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3 3 10.5l7.5 2.9L13.4 21z"/></svg>Cómo llegar</a>'+(S.view==='list'?'<button class="sec" id="onMap">Ver en mapa</button>':'')+'</div>'+
+  '<p class="go-l">Cómo llegar con</p><div class="acts"><a class="go" href="'+gUrl+'" target="_blank" rel="noopener">Google Maps</a><a class="sec" href="'+wUrl+'" target="_blank" rel="noopener">Waze</a><a class="sec" href="'+aUrl+'" target="_blank" rel="noopener">Apple</a></div>'+(S.view==='list'?'<div class="acts" style="margin-top:10px"><button class="sec" id="onMap">Ver en el mapa</button></div>':'')+
   '<div style="height:14px"></div>'+alertBox(s)+
   '<div class="box"><h3><span>Evolución del precio<br><small>'+FUELS[S.fuel].l+' · línea gris: media de la provincia</small></span><span class="seg" id="hSeg"><button data-h="14" aria-pressed="'+(S.hdays===14)+'">14 días</button><button data-h="30" aria-pressed="'+(S.hdays===30)+'">30 días</button></span></h3><div id="chart"></div></div>';
   bindAlert(s);showHistory(s,false);
