@@ -14,7 +14,6 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f6,#0d0e11);--card:light-dark(#fff,#1c1d22);--ink:light-dark(#15171b,#f3f4f6);--sub:light-dark(#6b6f78,#9a9ea8);--line:light-dark(#e3e4e8,#2a2c33);--acc:#ff6a13;--acc2:light-dark(#fff1e8,#3a2414);--g:#16a34a;--a:#d98b06;--r:#dc2626;--tab:light-dark(rgba(255,255,255,.92),rgba(24,25,30,.92));--sh:0 6px 24px rgba(0,0,0,.14)}
@@ -80,8 +79,8 @@ header{background:var(--card);padding:calc(env(safe-area-inset-top) + 8px) 16px 
 main{position:relative;flex:1;overflow:hidden}
 .view{position:absolute;inset:0}
 #map{position:absolute;inset:0;background:var(--bg)}
-.leaflet-container{font:inherit;background:var(--bg)}
-.leaflet-control-attribution{font-size:10px}
+.maplibregl-map{font:inherit}
+.maplibregl-ctrl-attrib{font-size:10px}
 
 .pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border-radius:22px;padding:3px 10px 3px 3px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.28);font-variant-numeric:tabular-nums;margin-top:-8px}
 .pin::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--card);border-bottom:0}
@@ -96,7 +95,7 @@ main{position:relative;flex:1;overflow:hidden}
 .pin.best .tx small{color:rgba(255,255,255,.9)}
 .pin.sel{outline:3px solid var(--acc);outline-offset:2px}
 .pin.off{opacity:.55;filter:grayscale(.6)}
-.neon #map,.neon .leaflet-container{background:#160c2e}
+.neon #map{background:#160c2e}
 .neon .pin{background:#1d1238;color:#fff;box-shadow:0 0 0 1.5px rgba(255,61,166,.55),0 0 14px rgba(255,61,166,.45)}
 .neon .pin::after{border-top-color:#1d1238}
 .neon .pin .tx small{color:#cdbcff}
@@ -104,7 +103,7 @@ main{position:relative;flex:1;overflow:hidden}
 .neon .pin.best::after{border-top-color:#16d19a}
 .neon .pin.best .tx small{color:#0b3b2e}
 .neon .pin.best .ic svg{fill:#16a37a}
-.neon .leaflet-control-attribution{background:rgba(22,12,46,.8);color:#cdbcff}.neon .leaflet-control-attribution a{color:#ff7ac6}
+.neon .maplibregl-ctrl-attrib{background:rgba(22,12,46,.8);color:#cdbcff}.neon .maplibregl-ctrl-attrib a{color:#ff7ac6}.neon .maplibregl-ctrl-attrib-button{filter:invert(1)}
 .far .pin{padding:2px 7px 2px 2px;gap:4px}
 .far .pin .ic{width:18px;height:18px}.far .pin .ic svg{width:11px;height:11px}
 .far .pin .tx b{font-size:12.5px}.far .pin .tx small{display:none}
@@ -114,7 +113,6 @@ main{position:relative;flex:1;overflow:hidden}
 .alertbar .x{width:40px;height:40px;color:#fff;font-size:22px;flex:none}
 .gps{width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 0 rgba(26,115,232,.5),0 1px 4px rgba(0,0,0,.35);animation:pulse 2s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 16px rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0),0 1px 4px rgba(0,0,0,.35)}}
-@keyframes pulse{70%{box-shadow:0 0 0 14px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
 .fab{position:absolute;right:14px;top:14px;z-index:500;width:46px;height:46px;border-radius:23px;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;color:var(--acc)}
 .fab svg{width:22px;height:22px}
 .best-card{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:start;width:auto}
@@ -169,6 +167,8 @@ ul.list li+li{border-top:1px solid var(--line)}
   <p class="note">Precios del Ministerio para la Transición Ecológica. Pueden cambiar durante el día.</p>
 </section>
 
+<section class="view hide" id="vFills"></section>
+
 <section class="view hide" id="vState" style="background:var(--bg);z-index:600;display:grid;place-items:center"><div class="empty" id="stateBox"></div></section>
 </main>
 
@@ -181,6 +181,7 @@ nav button[aria-selected=true]{color:var(--acc)}
 <nav role="tablist">
   <button role="tab" id="tabMap" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m9 4-6 2.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Mapa</button>
   <button role="tab" id="tabList" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>Lista</button>
+  <button role="tab" id="tabFills" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16z"/><path d="M3 21h14M8 7h4"/><path d="M15 10h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>Repostajes</button>
 </nav>
 
 <style>
@@ -235,6 +236,28 @@ nav button[aria-selected=true]{color:var(--acc)}
 .leg i.avg{background:var(--sub)}
 .sum{font-size:14px;margin-top:8px}
 .down{color:var(--g);font-weight:700}.up{color:var(--r);font-weight:700}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.fgrid label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--sub)}
+.fgrid label.wide{grid-column:1/-1}
+.fgrid input,.fgrid select{height:44px;border:0;border-radius:12px;background:var(--card);padding:0 12px;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text;width:100%}
+.fgrid select{appearance:none;-webkit-appearance:none;font-size:15px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.cons{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--acc2);color:var(--acc);margin-top:3px}
+#vFills{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 16px 12px}
+.kpi{background:var(--card);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font-size:12px;color:var(--sub);font-weight:600}
+.kpi b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{display:block;font-size:12px;color:var(--sub)}
+.fh{margin:16px 20px 8px;font-size:13px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
+.fh button{color:var(--acc);font-weight:700;text-transform:none;letter-spacing:0;font-size:14px;min-height:36px}
+.frow{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.frow .t{flex:1}.frow b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow span{display:block;font-size:13px;color:var(--sub)}
+.frow .p{text-align:end;flex:none}.frow .p b{font-variant-numeric:tabular-nums}
+.frow .del{flex:none;width:44px;height:44px;border-radius:12px;color:var(--sub);font-size:18px}
+.frow .del.sure{background:var(--r);color:#fff;width:auto;padding:0 12px;font-size:14px;font-weight:700}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);background:#15171b;color:#fff;font-size:14px;padding:10px 16px;border-radius:12px;z-index:2000;transition:transform .3s;max-width:calc(100% - 32px);text-align:center;box-shadow:var(--sh)}
 .toast.on{transform:translate(-50%,0)}
 </style>
@@ -242,9 +265,7 @@ nav button[aria-selected=true]{color:var(--acc)}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 <script>
 {
 const API='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
@@ -262,9 +283,40 @@ const num=s=>{const n=parseFloat(String(s||'').replace(',','.'));return isFinite
 const fmt=n=>n==null?'—':n.toFixed(3).replace('.',',');
 const km=d=>d==null?'':d<1?Math.round(d*1000)+' m':d.toFixed(d<10?1:0).replace('.',',')+' km';
 const store={get(k,d){try{const v=localStorage.getItem('gas_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gas_'+k,JSON.stringify(v))}catch(e){}}};
+// Datos grandes (precios, historial, repostajes) en IndexedDB: gratis, en el propio móvil,
+// sin bloquear la app y con mucho más espacio que localStorage (~5 MB).
+// Los ajustes pequeños (provincia, combustible, favoritas, avisos) siguen en localStorage.
+const idb=(()=>{
+  let dbp=null;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{
+    if(!window.indexedDB)return rej(new Error('sin IndexedDB'));
+    const r=indexedDB.open('gasolineras',1);
+    r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');if(!db.objectStoreNames.contains('fills'))db.createObjectStore('fills',{keyPath:'id'})};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(st,mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return {
+    get:k=>tx('kv','readonly',o=>o.get(k)).catch(()=>undefined),
+    set:(k,v)=>tx('kv','readwrite',o=>o.put(v,k)),
+    del:k=>tx('kv','readwrite',o=>o.delete(k)).catch(()=>{}),
+    keys:()=>tx('kv','readonly',o=>o.getAllKeys()).catch(()=>[]),
+    fills:()=>tx('fills','readonly',o=>o.getAll()).catch(()=>[]),
+    putFill:f=>tx('fills','readwrite',o=>o.put(f)),
+    delFill:id=>tx('fills','readwrite',o=>o.delete(id))
+  };
+})();
+// Pasa a IndexedDB lo que versiones anteriores guardaban en localStorage (una sola vez)
+async function migrate(){
+  if(store.get('mig_idb',false))return;
+  try{
+    const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^gas_(data2_|h_)/.test(k))ks.push(k)}
+    for(const k of ks){await idb.set(k.slice(4),JSON.parse(localStorage.getItem(k)));localStorage.removeItem(k)}
+    localStorage.removeItem('gas_hidx');store.set('mig_idb',true);
+  }catch(e){/* si falla, se queda en localStorage y se reintenta la próxima vez */}
+}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 
-const S={prov:store.get('prov',null),mun:store.get('mun',null),stations:[],fecha:'',fetched:0,me:null,fuel:store.get('fuel','gasoleo'),radius:store.get('radius',10),sort:store.get('sort','price'),favOnly:false,openOnly:false,view:'map',favs:new Set(store.get('favs',[])),alerts:store.get('alerts',{}),hdays:14,sel:null,loading:false};
+const S={prov:store.get('prov',null),mun:store.get('mun',null),stations:[],fecha:'',fetched:0,me:null,fuel:store.get('fuel','gasoleo'),radius:store.get('radius',10),sort:store.get('sort','price'),favOnly:false,openOnly:false,view:'map',favs:new Set(store.get('favs',[])),alerts:store.get('alerts',{}),hdays:14,sel:null,loading:false,fills:[]};
 
 function dist(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 
@@ -282,7 +334,7 @@ async function load(prov,force){
   if(!prov)return;
   const changed=prov!==S.prov;
   S.prov=prov;store.set('prov',prov);
-  const cache=store.get('data2_'+prov,null);
+  const cache=await idb.get('data2_'+prov)||store.get('data2_'+prov,null);
   if(cache&&(changed||!S.stations.length)){S.stations=cache.s;S.fecha=cache.f;S.fetched=cache.t;render(true)}
   if(!force&&cache&&Date.now()-cache.t<STALE){hideState();return}
   if(!cache)showState('<b>Cargando gasolineras…</b>'+esc(PROV[prov]));
@@ -290,8 +342,8 @@ async function load(prov,force){
   try{
     const j=await getJSON(API+prov,30000);
     S.stations=parse(j);S.fecha=j.Fecha||'';S.fetched=Date.now();
-    store.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched});
-    hideState();render(changed||!cache);checkAlerts();
+    idb.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}).catch(()=>store.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}));
+    hideState();render(changed||!cache||!(cache.s&&cache.s.length));checkAlerts();
   }catch(e){
     if(cache){hideState();toast('No se pudo actualizar. Muestro los precios guardados.')}
     else showState('<b>No se han podido cargar los precios</b>El servicio del Ministerio no responde. Prueba en un momento.<br><button id="retry">Reintentar</button>');
@@ -350,10 +402,13 @@ function bands(list){
 
 /* ---------- mapa ---------- */
 const dark=matchMedia('(prefers-color-scheme: dark)');
-const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([40.4,-3.7],6);
-let tiles;
-const ATTR='<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-function rasterTiles(){tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map)}
+// Mapa: solo MapLibre (antes Leaflet + MapLibre + un plugin para unirlos)
+const OFM='https://tiles.openfreemap.org/styles/';
+const RASTER={version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}},layers:[{id:'osm',type:'raster',source:'osm'}]};
+const map=new maplibregl.Map({container:'map',style:{version:8,sources:{},layers:[]},center:[-3.7,40.4],zoom:5,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false});
+map.touchZoomRotate.disableRotation();
+const LL=(lat,lon)=>[lon,lat];
+const bounds=pts=>pts.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(pts[0],pts[0]));
 let mapStyle=store.get('mapStyle','neon');
 const NEON={bg:'#1f1240',land:'#24154a',park:'#1b4a4a',wood:'#173f40',water:'#0d6f9c',waterLine:'#29b8e0',build:'#35225f',build3:'#3d2870',casing:'#110824',motor:'#ff3da6',trunk:'#ff8a3d',sec:'#ffd166',minor:'#6b55a8',path:'#4a3a7a',rail:'#7d68b8',border:'#b48cff',text:'#f6efff',halo:'#140a2a'};
 function neonize(st){
@@ -400,55 +455,64 @@ async function neonStyle(){
   const r=await fetch('https://tiles.openfreemap.org/styles/liberty');if(!r.ok)throw 0;
   const st=neonize(await r.json());neonCache=JSON.stringify(st);return st;
 }
+let curStyle='';
 async function setTiles(){
-  if(tiles){tiles.remove();tiles=null}
   document.body.classList.toggle('neon',mapStyle==='neon');
-  try{
-    if(!L.maplibreGL||!window.maplibregl)throw 0;
-    if(mapStyle==='neon'){
-      try{const st=await neonStyle();if(tiles){tiles.remove();tiles=null}tiles=L.maplibreGL({style:st,attribution:ATTR}).addTo(map);return}catch(e){document.body.classList.remove('neon')}
-    }
-    let style=dark.matches?'dark':'liberty';
-    tiles=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+style,attribution:ATTR}).addTo(map);
-    const gl=tiles.getMaplibreMap&&tiles.getMaplibreMap();
-    if(gl)gl.on('error',()=>{if(style!=='liberty'&&!gl.isStyleLoaded()){style='liberty';gl.setStyle('https://tiles.openfreemap.org/styles/liberty')}});
-  }catch(e){if(tiles){tiles.remove();tiles=null}rasterTiles()}
+  if(mapStyle==='neon'){
+    try{const st=await neonStyle();curStyle='neon';map.setStyle(st,{diff:false});return}catch(e){document.body.classList.remove('neon')}
+  }
+  curStyle=dark.matches?'dark':'liberty';
+  map.setStyle(OFM+curStyle,{diff:false});
 }
+// Si un estilo no carga, probamos el siguiente: oscuro → claro → mapa básico de OpenStreetMap
+map.on('error',()=>{if(map.isStyleLoaded())return;
+  if(curStyle==='dark'){curStyle='liberty';map.setStyle(OFM+'liberty',{diff:false})}
+  else if(curStyle&&curStyle!=='raster'){curStyle='raster';document.body.classList.remove('neon');map.setStyle(RASTER,{diff:false})}});
 setTiles();dark.addEventListener?.('change',()=>{if(mapStyle!=='neon')setTiles()});
-const layer=L.layerGroup().addTo(map);
-const zc=()=>$('map').classList.toggle('far',map.getZoom()<13);map.on('zoomend',zc);zc();
-let meMarker,ring;
+// Círculos (radio de búsqueda y precisión del GPS): capa GeoJSON que se vuelve a poner al cambiar de estilo
+let ovRing=null,ovAcc=null;
+function circle(o,props){const pts=[],n=64,dLat=o.r/110574,dLon=o.r/(111320*Math.cos(o.lat*Math.PI/180));
+  for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;pts.push([o.lon+dLon*Math.cos(a),o.lat+dLat*Math.sin(a)])}
+  return {type:'Feature',properties:props,geometry:{type:'Polygon',coordinates:[pts]}}}
+const ovData=()=>({type:'FeatureCollection',features:[ovRing&&circle(ovRing,{c:'#ff6a13',fo:.04,w:1.5}),ovAcc&&circle(ovAcc,{c:'#1a73e8',fo:.1,w:1})].filter(Boolean)});
+function updOverlay(){const src=map.getSource('ov');if(src)src.setData(ovData())}
+map.on('style.load',()=>{if(map.getSource('ov'))return;
+  map.addSource('ov',{type:'geojson',data:ovData()});
+  map.addLayer({id:'ov-fill',type:'fill',source:'ov',paint:{'fill-color':['get','c'],'fill-opacity':['get','fo']}});
+  map.addLayer({id:'ov-line',type:'line',source:'ov',paint:{'line-color':['get','c'],'line-width':['get','w']}})});
+// Marcadores HTML: el elemento mide 0×0 y la etiqueta (.pin) se coloca encima del punto
+let markers=[];
+function marker(lat,lon,html,z,onClick){
+  const el=document.createElement('div');el.innerHTML=html;el.style.zIndex=z;
+  if(onClick)el.firstChild.addEventListener('click',e=>{e.stopPropagation();onClick()});
+  return new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(LL(lat,lon)).addTo(map)}
+const zc=()=>$('map').classList.toggle('far',map.getZoom()<12);map.on('zoomend',zc);zc();
 function drawMe(){
-  if(!S.me)return;
-  const ll=[S.me.lat,S.me.lon];
-  if(ring)ring.remove();
-  if(+S.radius>0)ring=L.circle(ll,{radius:S.radius*1000,color:'#ff6a13',weight:1.5,fillOpacity:.04,interactive:false}).addTo(map);
+  ovRing=S.me&&+S.radius>0?{lat:S.me.lat,lon:S.me.lon,r:S.radius*1000}:null;updOverlay();
 }
-let gps=null,gpsDot=null,gpsAcc=null,gpsFirst=true,autoFit=true,lastAcc=1e9;
+let gps=null,gpsDot=null,gpsFirst=true,autoFit=true,lastAcc=1e9;
 const PUMP='<svg viewBox="0 0 24 24"><path d="M5 3h9a1 1 0 0 1 1 1v8h1.5a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.4l-2.7-2.7 1.4-1.4 3.3 3.3V17.5a3 3 0 0 1-6 0V14H15v7H4V4a1 1 0 0 1 1-1zm1.5 2v5h6V5z"/></svg>';
 function fit(force){
   if(!force&&gps&&(!S.me||dist(S.me,gps)<40)){
-    const near=visible().map(x=>({x,d:dist(gps,x)})).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>[o.x.lat,o.x.lon]);
-    map.fitBounds(L.latLngBounds([[gps.lat,gps.lon],...near]),{paddingTopLeft:[40,100],paddingBottomRight:[40,120],maxZoom:15});return}
+    const near=visible().map(x=>({x,d:dist(gps,x)})).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>LL(o.x.lat,o.x.lon));
+    map.fitBounds(bounds([LL(gps.lat,gps.lon),...near]),{padding:{top:100,left:60,right:70,bottom:120},maxZoom:14,duration:700});return}
   if(S.me){
     const v=visible().sort((a,c)=>a.d-c.d).slice(0,6);
-    const pts=[[S.me.lat,S.me.lon],...v.map(s=>[s.lat,s.lon])];
-    if(pts.length>1)map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[30,90],paddingBottomRight:[30,110],maxZoom:15});
-    else map.setView(pts[0],14);
+    const pts=[LL(S.me.lat,S.me.lon),...v.map(s=>LL(s.lat,s.lon))];
+    if(pts.length>1)map.fitBounds(bounds(pts),{padding:{top:90,left:60,right:70,bottom:110},maxZoom:14,duration:700});
+    else map.jumpTo({center:pts[0],zoom:13});
     return;
   }
-  const v=visible();if(v.length)map.fitBounds(L.latLngBounds(v.map(s=>[s.lat,s.lon])),{padding:[30,30]});
-  else if(S.me)map.setView([S.me.lat,S.me.lon],13);
+  const v=visible();if(v.length)map.fitBounds(bounds(v.map(s=>LL(s.lat,s.lon))),{padding:{top:40,left:60,right:70,bottom:40},duration:700});
 }
 function drawMap(){
-  layer.clearLayers();
+  markers.forEach(m=>m.remove());markers=[];
   const v=visible();const card=$('bestCard');
   if(!v.length){card.classList.add('hide');return}
   const b=bands(v);
   v.forEach(s=>{
     const p=s.p[S.fuel],best=p===b.min;
-    const m=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',html:'<div class="pin '+(best?'best':b.cls(p))+(S.sel===s.id?' sel':'')+(openState(s)?.open===false?' off':'')+'"><span class="ic">'+PUMP+'</span><span class="tx"><b>'+fmt(p)+'</b><small>'+(best?'★ ':'')+esc(brand(s.name))+'</small></span></div>',iconSize:[0,0]}),zIndexOffset:best?900:Math.round((3-p)*100),keyboard:false});
-    m.on('click',()=>openStation(s.id));layer.addLayer(m);
+    markers.push(marker(s.lat,s.lon,'<div class="pin '+(best?'best':b.cls(p))+(S.sel===s.id?' sel':'')+(openState(s)?.open===false?' off':'')+'"><span class="ic">'+PUMP+'</span><span class="tx"><b>'+fmt(p)+'</b><small>'+(best?'★ ':'')+esc(brand(s.name))+'</small></span></div>',best?1000:Math.round((3-p)*100),()=>openStation(s.id)));
   });
   const top=v.filter(s=>s.p[S.fuel]===b.min).sort((a,c)=>(a.d??0)-(c.d??0))[0];
   card.innerHTML='<div class="badge">★</div><div class="t"><small>La más barata '+(S.me&&+S.radius>0?'a '+S.radius+' km':S.me&&+S.radius<0?'en '+esc(S.mun.name):'de la provincia')+'</small><b>'+esc(brand(top.name))+'</b><span>'+esc(title(top.town))+(top.d!=null?' · '+km(top.d):'')+'</span></div><div class="p">'+fmt(top.p[S.fuel])+' <i>€/l</i></div>';
@@ -481,12 +545,12 @@ function openStation(id){
   '<div class="prices">'+cells.map(([k,l])=>'<div class="'+(k===S.fuel?'on':'')+'"><small>'+l+'</small><b>'+fmt(s.p[k])+'</b></div>').join('')+'</div>'+
   (s.hours?'<p class="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+openLabel(s)+esc(s.hours)+'</span></p>':'')+
   '<p class="go-l">Cómo llegar con</p><div class="acts"><a class="go" href="'+gUrl+'" target="_blank" rel="noopener">Google Maps</a><a class="sec" href="'+wUrl+'" target="_blank" rel="noopener">Waze</a><a class="sec" href="'+aUrl+'" target="_blank" rel="noopener">Apple</a></div>'+(S.view==='list'?'<div class="acts" style="margin-top:10px"><button class="sec" id="onMap">Ver en el mapa</button></div>':'')+
-  '<div style="height:14px"></div>'+alertBox(s)+
+  '<div style="height:14px"></div>'+fillBox(s,cells)+alertBox(s)+
   '<div class="box"><h3><span>Evolución del precio<br><small>'+FUELS[S.fuel].l+' · línea gris: media de la provincia</small></span><span class="seg" id="hSeg"><button data-h="14" aria-pressed="'+(S.hdays===14)+'">14 días</button><button data-h="30" aria-pressed="'+(S.hdays===30)+'">30 días</button></span></h3><div id="chart"></div></div>';
-  bindAlert(s);showHistory(s,false);
+  bindFill(s);bindAlert(s);showHistory(s,false);
   $('hSeg').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;S.hdays=+b.dataset.h;$('hSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showHistory(s,false)};
   $('favBtn').onclick=()=>{S.favs.has(id)?S.favs.delete(id):S.favs.add(id);store.set('favs',[...S.favs]);openStation(id);drawList()};
-  const om=$('onMap');if(om)om.onclick=()=>{closeSheet();setView('map');map.setView([s.lat,s.lon],16)};
+  const om=$('onMap');if(om)om.onclick=()=>{closeSheet();setView('map');map.jumpTo({center:LL(s.lat,s.lon),zoom:15})};
   openSheet();drawMap();
 }
 function openSheet(full){$('sheet').classList.toggle('full',!!full);$('sheet').scrollTop=0;$('back').classList.add('on');$('sheet').classList.add('on')}
@@ -530,6 +594,104 @@ function pickMun(){
 }
 
 function openLabel(s){const o=openState(s);if(!o)return '';if(!o.open)return '<span class="shut">Cerrada ahora</span> · ';return '<span class="open">'+(o.until==null?'Abierta 24 h':'Abierta · cierra a las '+hm(o.until))+'</span> · '}
+
+/* ---------- repostajes y consumo ---------- */
+const FLAB={gasoleo:'Diésel',g95:'Gasolina 95',g98:'Gasolina 98',prem:'Diésel+'};
+const eur=n=>n==null?'—':n.toFixed(2).replace('.',',');
+const kmt=n=>Math.round(n).toLocaleString('es-ES');
+const lastOdo=()=>{for(let i=S.fills.length-1;i>=0;i--)if(S.fills[i].odo)return S.fills[i].odo;return null};
+// Consumo por el método del depósito lleno: entre dos repostajes con depósito lleno y km apuntados,
+// consumo = litros echados después del primero (incluido el último) / km recorridos × 100.
+// Así también cuentan bien los repostajes parciales que haya en medio.
+function consumptions(){
+  const out=new Map();let anchor=null,acc=0;
+  for(const f of S.fills){
+    if(anchor)acc+=f.lit;
+    if(f.full&&f.odo){
+      if(anchor&&f.odo>anchor.odo)out.set(f.id,{l100:acc/(f.odo-anchor.odo)*100,km:f.odo-anchor.odo});
+      anchor=f;acc=0;
+    }
+  }
+  return out;
+}
+const l100=v=>v.toFixed(1).replace('.',',')+' l/100 km';
+function fillBox(s,cells){
+  const f=cells.some(([k])=>k===S.fuel)?S.fuel:cells[0]?.[0];
+  if(!f)return '';
+  const lo=lastOdo();
+  return '<div class="box"><h3><span>Repostar aquí<br><small>Guarda lo que echas y te calculo el consumo</small></span></h3>'+
+  '<div class="fgrid"><label>Combustible<select id="fFuel">'+cells.map(([k,l])=>'<option value="'+k+'"'+(k===f?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+  '<label>Precio €/l<input id="fPrice" inputmode="decimal" value="'+fmt(s.p[f])+'"></label>'+
+  '<label>Litros<input id="fLit" inputmode="decimal" placeholder="0,00"></label>'+
+  '<label>Total €<input id="fEur" inputmode="decimal" placeholder="0,00"></label>'+
+  '<label class="wide">Km totales del coche (opcional)<input id="fOdo" inputmode="numeric" placeholder="'+(lo?'La última vez: '+kmt(lo):'Los del cuentakilómetros')+'"></label></div>'+
+  '<label class="chk"><input type="checkbox" id="fFull" checked> He llenado el depósito</label>'+
+  '<button class="abtn" id="fSave">Guardar repostaje</button>'+
+  '<p class="hint">Para el consumo: llena el depósito y apunta los km cada vez. A partir del segundo repostaje te lo calculo.</p></div>';
+}
+function bindFill(s){
+  if(!$('fSave'))return;
+  const price=()=>num($('fPrice').value),lit=()=>num($('fLit').value),money=()=>num($('fEur').value);
+  $('fFuel').onchange=e=>{$('fPrice').value=fmt(s.p[e.target.value]);if(lit())$('fEur').value=eur(lit()*price())};
+  $('fPrice').oninput=()=>{if(lit()&&price())$('fEur').value=eur(lit()*price());else if(money()&&price())$('fLit').value=eur(money()/price())};
+  $('fLit').oninput=()=>{$('fEur').value=lit()&&price()?eur(lit()*price()):''};
+  $('fEur').oninput=()=>{$('fLit').value=money()&&price()?eur(money()/price()):''};
+  $('fSave').onclick=async()=>{
+    const p=price(),l=lit();
+    if(!p){toast('Escribe el precio por litro');return}
+    if(!l){toast('Escribe los litros o el total en €');return}
+    const odoTxt=$('fOdo').value.replace(/[^\d]/g,'');const odo=odoTxt?+odoTxt:null;
+    const lo=lastOdo();
+    if(odo&&lo&&odo<=lo){toast('Los km deben ser más que la última vez ('+kmt(lo)+' km)');return}
+    const f={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),sid:s.id,name:brand(s.name),town:title(s.town),
+      fuel:$('fFuel').value,price:+p.toFixed(3),lit:+l.toFixed(2),eur:+(l*p).toFixed(2),odo,full:$('fFull').checked};
+    try{await idb.putFill(f)}catch(e){toast('No se ha podido guardar en este móvil');return}
+    S.fills.push(f);
+    const c=consumptions().get(f.id);
+    toast('Guardado: '+eur(f.lit)+' l · '+eur(f.eur)+' €'+(c?' · consumo '+l100(c.l100)+' en '+kmt(c.km)+' km':odo&&f.full?' · el consumo saldrá en el próximo repostaje':''));
+    openStation(s.id);if(S.view==='fills')drawFills();
+  };
+}
+let delArm=null;
+function drawFills(){
+  const box=$('vFills');const F=S.fills,C=consumptions();
+  if(!F.length){box.innerHTML='<div class="empty"><b>Aún no hay repostajes</b>Abre una gasolinera en el mapa o la lista y pulsa «Guardar repostaje» al echar combustible.</div>';return}
+  const now=new Date(),mStart=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+  const month=F.filter(f=>f.t>=mStart),sum=(a,k)=>a.reduce((x,f)=>x+f[k],0);
+  const cs=[...C.values()],last=F.slice().reverse().find(f=>C.has(f.id));
+  const avgC=cs.length?cs.reduce((x,c)=>x+c.l100*c.km,0)/cs.reduce((x,c)=>x+c.km,0):null;
+  const avgP=sum(F,'eur')/sum(F,'lit');
+  box.innerHTML='<div class="kpis">'+
+   '<div class="kpi"><small>Este mes</small><b>'+eur(sum(month,'eur'))+' €</b><span>'+eur(sum(month,'lit'))+' l · '+month.length+' repostaje'+(month.length===1?'':'s')+'</span></div>'+
+   '<div class="kpi"><small>Consumo medio</small><b>'+(avgC?avgC.toFixed(1).replace('.',','):'—')+'</b><span>'+(avgC?'l/100 km':'Faltan km de 2 llenados')+'</span></div>'+
+   '<div class="kpi"><small>Último consumo</small><b>'+(last?C.get(last.id).l100.toFixed(1).replace('.',','):'—')+'</b><span>'+(last?'l/100 km en '+kmt(C.get(last.id).km)+' km':'—')+'</span></div>'+
+   '<div class="kpi"><small>Precio medio pagado</small><b>'+fmt(avgP)+'</b><span>€/l · '+(avgC?eur(avgC*avgP)+' € cada 100 km':'total '+eur(sum(F,'eur'))+' €')+'</span></div></div>'+
+   '<div class="fh"><span>Historial</span><span><button id="fExp">Copia de seguridad</button> · <button id="fImp">Restaurar</button></span></div>'+
+   '<ul class="list">'+F.slice().reverse().map(f=>{const c=C.get(f.id);const d=new Date(f.t);
+     return '<li class="frow"><span class="t"><b>'+esc(f.name)+'</b><span>'+d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:d.getFullYear()!==now.getFullYear()?'numeric':undefined})+' · '+esc(FLAB[f.fuel]||'')+' · '+fmt(f.price)+' €/l'+(f.odo?' · '+kmt(f.odo)+' km':'')+(f.full?'':' · parcial')+'</span>'+(c?'<span class="cons">'+l100(c.l100)+'</span>':'')+'</span>'+
+     '<span class="p"><b>'+eur(f.eur)+' €</b><span>'+eur(f.lit)+' l</span></span><button class="del" data-del="'+esc(f.id)+'" aria-label="Borrar repostaje">✕</button></li>'}).join('')+'</ul>'+
+   '<input type="file" id="fFile" accept="application/json,.json" hidden>';
+  box.onclick=async e=>{
+    const d=e.target.closest('[data-del]');
+    if(d){const id=d.dataset.del;
+      if(delArm!==id){delArm=id;box.querySelectorAll('.del.sure').forEach(x=>{x.classList.remove('sure');x.textContent='✕'});d.classList.add('sure');d.textContent='¿Borrar?';return}
+      delArm=null;await idb.delFill(id).catch(()=>{});S.fills=S.fills.filter(f=>f.id!==id);drawFills();toast('Repostaje borrado');return}
+    if(e.target.id==='fExp'){
+      const blob=new Blob([JSON.stringify({app:'gasolineras',v:1,fills:S.fills},null,1)],{type:'application/json'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='repostajes-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return}
+    if(e.target.id==='fImp')$('fFile').click();
+  };
+  $('fFile').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{const j=JSON.parse(await file.text());const arr=Array.isArray(j)?j:j.fills;if(!Array.isArray(arr))throw 0;
+      const have=new Set(S.fills.map(f=>f.id));let n=0;
+      for(const f of arr){if(!f||!f.id||have.has(f.id)||!(f.lit>0)||!(f.t>0))continue;
+        const g={id:String(f.id),t:+f.t,sid:String(f.sid||''),name:String(f.name||'Gasolinera'),town:String(f.town||''),fuel:String(f.fuel||'gasoleo'),price:+f.price||0,lit:+f.lit,eur:+f.eur||(+f.lit*(+f.price||0)),odo:f.odo?+f.odo:null,full:!!f.full};
+        await idb.putFill(g);S.fills.push(g);n++}
+      S.fills.sort((a,b)=>a.t-b.t);drawFills();toast(n?'Restaurados '+n+' repostajes':'No había repostajes nuevos en el archivo');
+    }catch(err){toast('Ese archivo no es una copia de repostajes')}
+  };
+}
 
 /* ---------- avisos de precio ---------- */
 function saveAlerts(){store.set('alerts',S.alerts)}
@@ -575,22 +737,24 @@ function checkAlerts(){
 /* ---------- evolución del precio ---------- */
 const dkey=dt=>String(dt.getDate()).padStart(2,'0')+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+dt.getFullYear();
 function pastDays(n){const out=[];const t=new Date();for(let i=n;i>=1;i--){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);out.push(d)}return out}
-function hasHist(prov,n){return pastDays(n).every(d=>store.get('h_'+prov+'_'+dkey(d),null))}
+async function hasHist(prov,n){const r=await Promise.all(pastDays(n).map(d=>idb.get('h_'+prov+'_'+dkey(d))));return r.every(Boolean)}
+// Borra días de historial de hace más de 35 días (la gráfica muestra como mucho 30)
+async function pruneHist(){const lim=Date.now()-35*864e5;for(const k of await idb.keys()){const m=/^h_\d+_(\d\d)-(\d\d)-(\d{4})$/.exec(k);if(m&&new Date(+m[3],m[2]-1,+m[1]).getTime()<lim)idb.del(k)}}
 async function histDay(prov,d){
-  const k='h_'+prov+'_'+dkey(d);const c=store.get(k,null);if(c)return c;
+  const k='h_'+prov+'_'+dkey(d);const c=await idb.get(k);if(c)return c;
   const j=await getJSON(HIST+dkey(d)+'/'+prov,30000);const m={};
   for(const e of parse(j))m[e.id]=[e.p.gasoleo,e.p.g95,e.p.g98];
-  if(Object.keys(m).length){store.set(k,m);const idx=store.get('hidx',[]);idx.push(k);while(idx.length>70){try{localStorage.removeItem('gas_'+idx.shift())}catch(e){}}store.set('hidx',idx)}
+  if(Object.keys(m).length)await idb.set(k,m).catch(()=>{});
   return m;
 }
 async function showHistory(s,force){
   const box=$('chart');if(!box)return;
   const prov=S.prov,n=S.hdays,id=s.id;
-  if(!force&&!hasHist(prov,n)){box.innerHTML='<button id="hLoad">Cargar los últimos '+n+' días</button>';$('hLoad').onclick=()=>showHistory(s,true);return}
+  if(!force&&!(await hasHist(prov,n))){if(S.sel!==id||!$('chart'))return;box.innerHTML='<button id="hLoad">Cargar los últimos '+n+' días</button>';$('hLoad').onclick=()=>showHistory(s,true);return}
   const days=pastDays(n);let done=0;const res=new Array(n);
   box.textContent='Cargando historial… 0/'+n;
   let i=0;const worker=async()=>{while(i<n){const k=i++;try{res[k]=await histDay(prov,days[k])}catch(e){res[k]=null}done++;if(S.sel===id&&$('chart'))$('chart').textContent='Cargando historial… '+done+'/'+n}};
-  await Promise.all([worker(),worker(),worker()]);
+  await Promise.all([worker(),worker(),worker()]);pruneHist();
   if(S.sel!==id||!$('chart'))return;
   const fi={gasoleo:0,g95:1,g98:2}[S.fuel];
   const pts=[];
@@ -642,13 +806,14 @@ function render(refit){
   S.me=cityCenter();
   $('radius').value=S.me?String(S.radius):'0';
   $('provName').textContent=S.mun?S.mun.name:S.prov?PROV[S.prov]:'Gasolineras';
-  if(meMarker&&!S.me){meMarker.remove();meMarker=null}if(ring&&!S.me){ring.remove();ring=null}drawMe();drawMap();drawList();updLabel();
+  drawMe();drawMap();drawList();updLabel();
   if(refit)fit();
 }
 function setView(v){
-  S.view=v;$('vMap').classList.toggle('hide',v!=='map');$('vList').classList.toggle('hide',v!=='list');
-  $('tabMap').setAttribute('aria-selected',v==='map');$('tabList').setAttribute('aria-selected',v==='list');
-  if(v==='map')setTimeout(()=>map.invalidateSize(),0);
+  S.view=v;$('vMap').classList.toggle('hide',v!=='map');$('vList').classList.toggle('hide',v!=='list');$('vFills').classList.toggle('hide',v!=='fills');
+  $('tabMap').setAttribute('aria-selected',v==='map');$('tabList').setAttribute('aria-selected',v==='list');$('tabFills').setAttribute('aria-selected',v==='fills');
+  if(v==='fills')drawFills();
+  if(v==='map')setTimeout(()=>map.resize(),0);
 }
 
 /* ---------- eventos ---------- */
@@ -659,14 +824,13 @@ $('favT').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.setAttribute('aria-pr
 $('openT').onclick=e=>{S.openOnly=!S.openOnly;e.currentTarget.setAttribute('aria-pressed',S.openOnly);render(false)};
 $('alertX').onclick=()=>$('alertBar').classList.add('hide');
 $('list').parentElement.onclick=e=>{const r=e.target.closest('.row');if(r)openStation(r.dataset.id)};
-$('tabMap').onclick=()=>setView('map');$('tabList').onclick=()=>setView('list');
+$('tabMap').onclick=()=>setView('map');$('tabList').onclick=()=>setView('list');$('tabFills').onclick=()=>setView('fills');
 $('provBtn').onclick=pickProv;
 $('refresh').onclick=()=>{if(S.prov)load(S.prov,true);else pickProv()};
 function onGps(p){
   gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};
-  const ll=[gps.lat,gps.lon];
-  if(!gpsDot)gpsDot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="gps"></div>',iconSize:[0,0]}),zIndexOffset:2000,interactive:false}).addTo(map);else gpsDot.setLatLng(ll);
-  if(gps.acc<1500){if(!gpsAcc)gpsAcc=L.circle(ll,{radius:gps.acc,color:'#1a73e8',weight:1,fillOpacity:.1,interactive:false}).addTo(map);else gpsAcc.setLatLng(ll).setRadius(gps.acc)}
+  if(!gpsDot)gpsDot=marker(gps.lat,gps.lon,'<div class="gps" style="pointer-events:none"></div>',3000);else gpsDot.setLngLat(LL(gps.lat,gps.lon));
+  ovAcc=gps.acc<1500?{lat:gps.lat,lon:gps.lon,r:gps.acc}:null;updOverlay();
   if(autoFit&&(gpsFirst||(gps.acc<150&&lastAcc>=150))){fit()}
   gpsFirst=false;lastAcc=gps.acc;
 }
@@ -677,10 +841,14 @@ $('locBtn').onclick=()=>{if(gps)fit();else{fit(true);startGps()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.prov&&Date.now()-S.fetched>STALE)load(S.prov,true)});
 
 /* ---------- inicio ---------- */
-if(S.prov){const c=store.get('data2_'+S.prov,null);if(c){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
 render(false);
 if(navigator.geolocation)startGps();
-if(S.prov)load(S.prov,false).then(()=>{if(store.get('mun','none')==='none'&&S.stations.length)pickMun()});else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
+(async()=>{
+  await migrate();
+  S.fills=(await idb.fills()).sort((a,b)=>a.t-b.t);
+  if(S.prov){const c=await idb.get('data2_'+S.prov);if(c&&!S.stations.length){S.stations=c.s;S.fecha=c.f;S.fetched=c.t;$('provName').textContent=PROV[S.prov];render(true);checkAlerts()}}
+  if(S.prov)load(S.prov,false).then(()=>{if(store.get('mun','none')==='none'&&S.stations.length)pickMun()});else showState('<b>¿Dónde buscamos?</b>Elige la provincia y la localidad.<br><button id="choose">Elegir localidad</button>');
+})();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
