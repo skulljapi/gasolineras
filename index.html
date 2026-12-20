@@ -81,7 +81,7 @@ header{background:var(--card);padding:calc(env(safe-area-inset-top) + 8px) 16px 
 <style>
 main{position:relative;flex:1;overflow:hidden}
 .view{position:absolute;inset:0}
-#map{position:absolute;inset:0;background:var(--bg)}
+#map{position:absolute;inset:0;background:var(--bg);z-index:0;isolation:isolate}
 .maplibregl-map{font:inherit}
 .maplibregl-ctrl-attrib{font-size:10px}
 
@@ -261,11 +261,20 @@ nav button[aria-selected=true]{color:var(--acc)}
 .frow .p{text-align:end;flex:none}.frow .p b{font-variant-numeric:tabular-nums}
 .frow .del{flex:none;width:44px;height:44px;border-radius:12px;color:var(--sub);font-size:18px}
 .frow .del.sure{background:var(--r);color:#fff;width:auto;padding:0 12px;font-size:14px;font-weight:700}
+.modal{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.45)}
+.modal.hide{display:none}
+.modal .mbox{background:var(--card);color:var(--ink);border-radius:18px;box-shadow:var(--sh);padding:22px 20px 16px;max-width:340px;width:100%;text-align:center}
+.modal h2{margin:0 0 6px;font-size:18px}
+.modal p{margin:0 0 16px;color:var(--sub);font-size:14px}
+.modal .mbtns{display:flex;gap:10px}
+.modal .mbtns button{flex:1;min-height:44px;border-radius:12px;font-weight:700;background:var(--bg);color:var(--ink)}
+.modal .mbtns button.pri{background:var(--acc);color:#fff}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);background:#15171b;color:#fff;font-size:14px;padding:10px 16px;border-radius:12px;z-index:2000;transition:transform .3s;max-width:calc(100% - 32px);text-align:center;box-shadow:var(--sh)}
 .toast.on{transform:translate(-50%,0)}
 </style>
 <div class="back" id="back"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="modal hide" id="errModal" role="alertdialog" aria-modal="true" aria-labelledby="errT"><div class="mbox"><h2 id="errT">Error accediendo a los datos del ministerio</h2><p id="errP"></p><div class="mbtns"><button id="errX">Cerrar</button><button class="pri" id="errR">Reintentar</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
@@ -351,7 +360,8 @@ async function load(prov,force){
     idb.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}).catch(()=>store.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}));
     hideState();render(changed||!cache||!(cache.s&&cache.s.length));checkAlerts();
   }catch(e){
-    if(cache){hideState();toast('No se pudo actualizar. Muestro los precios guardados.')}
+    showError(cache?'Se muestran los últimos precios guardados.':'Ahora mismo no hay precios. Prueba de nuevo en un rato.');
+    if(cache)hideState();
     else showState('<b>No se han podido cargar los precios</b>El servicio del Ministerio no responde. Prueba en un momento.<br><button id="retry">Reintentar</button>');
   }finally{S.loading=false;$('refresh').classList.remove('spin');updLabel()}
 }
@@ -798,6 +808,11 @@ function drawChart(pts){
 function showState(h){$('stateBox').innerHTML=h;$('vState').classList.remove('hide')}
 function hideState(){$('vState').classList.add('hide')}
 $('stateBox').onclick=e=>{if(e.target.id==='retry')load(S.prov,true);if(e.target.id==='choose')pickProv()};
+function showError(msg){$('errP').textContent=msg;$('errModal').classList.remove('hide');$('errR').focus()}
+function hideError(){$('errModal').classList.add('hide')}
+$('errX').onclick=hideError;
+$('errR').onclick=()=>{hideError();if(S.prov)load(S.prov,true)};
+$('errModal').onclick=e=>{if(e.target.id==='errModal')hideError()};
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 function updLabel(){
   if(S.loading){$('upd').textContent='Actualizando precios…';return}

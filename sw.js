@@ -1,4 +1,4 @@
-const C='gasolineras-v10';
+const C='gasolineras-v11';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png',
  'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css',
  'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
