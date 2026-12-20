@@ -1,4 +1,4 @@
-const C='gasolineras-v9';
+const C='gasolineras-v10';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','apple-touch-icon.png',
  'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css',
  'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js'];
@@ -10,5 +10,7 @@ self.addEventListener('fetch',e=>{
   // Datos y mapas siempre de la red (la app guarda los precios por su cuenta)
   if(u.hostname.includes('minetur')||u.hostname.includes('nominatim')||u.hostname.includes('openstreetmap')||u.hostname.includes('openfreemap'))return;
   // App: primero la red para recibir actualizaciones, si no la copia guardada
-  e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
+  // Solo se guardan respuestas correctas de la propia app o de unpkg (MapLibre)
+  if(u.origin!==self.location.origin&&u.hostname!=='unpkg.com')return;
+  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });

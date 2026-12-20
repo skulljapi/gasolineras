@@ -33,12 +33,19 @@ Si borras los datos de Safari o desinstalas la app, se pierden. Para los reposta
 - **Mapa**: [MapLibre GL](https://maplibre.org) con los estilos de [OpenFreeMap](https://openfreemap.org) (datos © OpenStreetMap). Si fallan, se usa el mapa básico de OpenStreetMap.
 
 ## El intermediario (proxy) de Cloudflare
-El Ministerio no siempre deja leer sus datos directamente desde el navegador. Por eso la app pide los precios a través de un pequeño Worker de Cloudflare, gratuito, que solo deja pasar peticiones a la web del Ministerio y guarda la respuesta 10 minutos.
+El Ministerio no siempre deja leer sus datos directamente desde el navegador. Por eso la app pide los precios a través de un pequeño Worker de Cloudflare, gratuito, que solo deja pasar peticiones GET a la API de carburantes del Ministerio, solo responde a la web de la app (`ALLOWED_ORIGINS`) y guarda la respuesta 10 minutos. Si el servidor principal del Ministerio falla, prueba con el secundario.
 
 Para montar uno propio:
 1. Crea una cuenta en cloudflare.com → Workers & Pages → Create → Worker.
 2. Pega el contenido de `proxy-worker.js` y despliega.
-3. En `index.html`, pon en la constante `PROXY` la dirección del worker terminada en `/?url=`.
+3. En `index.html`, pon en la constante `PROXY` la dirección del worker terminada en `/?url=`, y añade esa misma dirección en la línea `Content-Security-Policy` (en `connect-src`).
+4. Si publicas la app en una dirección distinta de `https://skulljapi.github.io`, añádela en `ALLOWED_ORIGINS` dentro del worker.
+
+## Seguridad
+- No hay claves ni contraseñas: todos los servicios que usa son públicos y gratuitos.
+- MapLibre se carga con un hash de integridad (`integrity`): si alguien modificara el archivo en unpkg, el navegador no lo ejecutaría. Si cambias de versión, actualiza el hash.
+- Una política de seguridad de contenido (CSP) limita a qué sitios puede conectarse la página.
+- Todo el texto que llega del Ministerio o de una copia de seguridad se escapa antes de mostrarse.
 
 ## Publicarla
 Está pensada para GitHub Pages: Settings → Pages → Deploy from a branch → `main` / `(root)`.

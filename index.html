@@ -14,7 +14,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<!-- Seguridad: solo se pueden cargar recursos de estos sitios. Si cambias el proxy, cámbialo también aquí (connect-src). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; font-src 'self' data:; connect-src 'self' https://broken-sun-e10c.japirulito96.workers.dev https://sedeaplicaciones.minetur.gob.es https://tiles.openfreemap.org https://tile.openstreetmap.org https://unpkg.com; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f6,#0d0e11);--card:light-dark(#fff,#1c1d22);--ink:light-dark(#15171b,#f3f4f6);--sub:light-dark(#6b6f78,#9a9ea8);--line:light-dark(#e3e4e8,#2a2c33);--acc:#ff6a13;--acc2:light-dark(#fff1e8,#3a2414);--g:#16a34a;--a:#d98b06;--r:#dc2626;--tab:light-dark(rgba(255,255,255,.92),rgba(24,25,30,.92));--sh:0 6px 24px rgba(0,0,0,.14)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -265,7 +268,7 @@ nav button[aria-selected=true]{color:var(--acc)}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script>
 {
 const API='https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/';
@@ -341,7 +344,10 @@ async function load(prov,force){
   S.loading=true;$('refresh').classList.add('spin');
   try{
     const j=await getJSON(API+prov,30000);
-    S.stations=parse(j);S.fecha=j.Fecha||'';S.fetched=Date.now();
+    const list=parse(j);
+    // Respuesta vacía = el Ministerio ha fallado: no se guarda para no borrar los precios buenos
+    if(!list.length)throw new Error('sin gasolineras');
+    S.stations=list;S.fecha=j.Fecha||'';S.fetched=Date.now();
     idb.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}).catch(()=>store.set('data2_'+prov,{s:S.stations,f:S.fecha,t:S.fetched}));
     hideState();render(changed||!cache||!(cache.s&&cache.s.length));checkAlerts();
   }catch(e){
